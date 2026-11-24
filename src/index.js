@@ -1,15 +1,41 @@
-const d3 = window.d3;
-const enableDebugColors = true;
+const d3 = window.d3
+
+const enableDebugColor = true
+const enableDebugBox = true
 const debugColor = (svg, color) => {
-    if (!enableDebugColors) return
-    svg.append('rect')
-        .attr('width', '100%')
-        .attr('height', '100%')
-        .attr('fill', color)
+    if (!enableDebugColor) return
+    svg.append("rect")
+        .attr("width", "100%")
+        .attr("height", "100%")
+        .attr("fill", color)
+}
+const debugBox = (svg, dimensions) => {
+    if (!enableDebugBox) return
+
+    if (!(dimensions.right > dimensions.left))
+        console.warn("right must be greater than left")
+    if (!(dimensions.bottom > dimensions.top))
+        console.warn("bottom must be greater than top")
+
+    svg.append("rect")
+        .attr("x", dimensions.left)
+        .attr("y", dimensions.top)
+        .attr("width", dimensions.right - dimensions.left)
+        .attr("height", dimensions.bottom - dimensions.top)
+        .attr("stroke", "red")
+        .attr("stroke-width", "2px")
+        .attr("fill", "none")
+
+    svg.append("rect")
+        .attr("width", dimensions.width)
+        .attr("height", dimensions.height)
+        .attr("stroke", "blue")
+        .attr("stroke-width", "2px")
+        .attr("fill", "none")
 }
 
-const ratio = 15/16;
-const padding = 30;
+const ratio = 15 / 16
+const padding = 30
 let dimensions = {
     width: 1920 * ratio,
     height: 1080 * ratio,
@@ -18,7 +44,7 @@ let dimensions = {
         left: padding,
         right: padding,
         bottom: padding,
-    }
+    },
 }
 dimensions = {
     ...dimensions,
@@ -28,83 +54,123 @@ dimensions = {
     bottom: dimensions.height - dimensions.padding.bottom,
 }
 
-const dashboard = d3.select('#dashboard')
-    .attr('width', dimensions.width)
-    .attr('height', dimensions.height)
+const dashboard = d3
+    .select("#dashboard")
+    .attr("width", dimensions.width)
+    .attr("height", dimensions.height)
 
-debugColor(dashboard, '#EEEEEE')
+debugColor(dashboard, "#EEEEEE")
+debugBox(dashboard, dimensions)
 
-d3.csv('data/per_frame.csv').then(dataset => {
+d3.csv("data/per_frame.csv").then((dataset) => {
     figureA(dataset)
     figureB(dataset)
+    figureC(dataset)
 })
 
+let figureADimensions = {
+    width: (dimensions.width * 2) / 3,
+    height: (dimensions.height * 3) / 8,
+    padding: { ...dimensions.padding },
+}
+figureADimensions = {
+    ...figureADimensions,
+    top: figureADimensions.padding.top,
+    left: figureADimensions.padding.left,
+    right: figureADimensions.width - figureADimensions.padding.right,
+    bottom: figureADimensions.height - figureADimensions.padding.bottom,
+}
+
 function figureA(dataset) {
-    let figureA = {
-        width: dimensions.width * 2/3,
-        height: dimensions.height * 3/8,
-        padding: dimensions.padding,
-    }
-    figureA = {
-        ...figureA,
-        top: figureA.padding.top,
-        left: figureA.padding.left,
-        right: figureA.width - figureA.padding.right,
-        bottom: figureA.height - figureA.padding.bottom,
-    }
+    const xAccessor = (d) => +d.frame_t
+    const yAccessor = (d) => +d.cells
 
-    const xAccessor = d => +d.frame_t
-    const yAccessor = d => +d.cells
-
-    const xScale = d3.scaleLinear()
+    const xScale = d3
+        .scaleLinear()
         .domain([0, d3.max(dataset, xAccessor)])
-        .range([figureA.left, figureA.right])
+        .range([figureADimensions.left, figureADimensions.right])
 
-    const yScale = d3.scaleLinear()
+    const yScale = d3
+        .scaleLinear()
         .domain([0, d3.max(dataset, yAccessor)])
-        .range([figureA.bottom, figureA.top])
+        .range([figureADimensions.bottom, figureADimensions.top])
 
-    const xAccessorScale = d => xScale(xAccessor(d))
-    const yAccessorScale = d => yScale(yAccessor(d))
+    const xAccessorScale = (d) => xScale(xAccessor(d))
+    const yAccessorScale = (d) => yScale(yAccessor(d))
 
-    const svg = dashboard.append('svg')
-        .attr('width', figureA.width)
-        .attr('height', figureA.height)
+    const svg = dashboard
+        .append("svg")
+        .attr("width", figureADimensions.width)
+        .attr("height", figureADimensions.height)
 
-    debugColor(svg, '#DDDDDD')
+    debugColor(svg, "#DDDDDD")
+    debugBox(dashboard, figureADimensions)
 
-    const line = d3.line()
-        .x(xAccessorScale)
-        .y(yAccessorScale)
+    const line = d3.line().x(xAccessorScale).y(yAccessorScale)
 
-    svg.append('path')
-        .attr('d', line(dataset))
-        .attr('stroke', 'steelblue')
-        .attr('stroke-width', 2)
-        .attr('fill', 'none')
+    svg.append("path")
+        .attr("d", line(dataset))
+        .attr("stroke", "steelblue")
+        .attr("stroke-width", 2)
+        .attr("fill", "none")
 
     const xAxisGen = d3.axisBottom(xScale)
-    svg.append('g')
+    svg.append("g")
         .call(xAxisGen)
-        .style('transform', `translateY(${figureA.bottom}px)`)
+        .style("transform", `translateY(${figureADimensions.bottom}px)`)
 
     const yAxisGen = d3.axisLeft(yScale)
-    svg.append('g')
+    svg.append("g")
         .call(yAxisGen)
-        .style('transform', `translateX(${figureA.left}px)`)
+        .style("transform", `translateX(${figureADimensions.left}px)`)
+}
+
+let figureBDimensions = {
+    width: (dimensions.width * 2) / 3,
+    height: (dimensions.height * 3) / 8,
+    padding: { ...dimensions.padding },
+}
+figureBDimensions = {
+    ...figureBDimensions,
+    top: figureBDimensions.padding.top,
+    left: figureBDimensions.padding.left,
+    right: figureBDimensions.width - figureBDimensions.padding.right,
+    bottom: figureBDimensions.height - figureBDimensions.padding.bottom,
 }
 
 function figureB(dataset) {
-    let figureB = {
-        width: dimensions.width * 2/3,
-        height: dimensions.height * 3/8,
-        padding: dimensions.padding,
-    }
-    figureB = {
-        ...figureB,
-        top: figureB.padding.top,
-        left: figureB.padding.left,
-        right: figureB.width - figureB.padding.right,
-        bottom: figureB.height - figureB.padding.bottom,
-    }
+    let datasetExcludingLast = dataset.slice(0, -1)
+
+    const xAccessor = (d) => +d.frame_t
+    const yAccessor = (d) => +d.median_step
+
+    const xScale = d3
+        .scaleLinear()
+        .domain([0, d3.max(datasetExcludingLast, xAccessor)])
+        .range([figureBDimensions.left, figureBDimensions.right])
+
+    const yScale = d3
+        .scaleLinear()
+        .domain(d3.extent(datasetExcludingLast, yAccessor))
+        .range([figureBDimensions.bottom, figureBDimensions.top])
+
+    const xAccessorScale = (d) => xScale(xAccessor(d))
+    const yAccessorScale = (d) => yScale(yAccessor(d))
+
+    const svg = dashboard
+        .append("svg")
+        .attr("width", figureBDimensions.width)
+        .attr("height", figureBDimensions.height)
+        .attr("y", figureADimensions.height)
+
+    debugColor(svg, "#CCCCCC")
+    debugBox(svg, figureBDimensions)
+
+    const line = d3.line().x(xAccessorScale).y(yAccessorScale)
+
+    svg.append("path")
+        .attr("d", line(datasetExcludingLast))
+        .attr("stroke", "steelblue")
+        .attr("stroke-width", 2)
+        .attr("fill", "none")
 }
