@@ -1,7 +1,6 @@
 const d3 = window.d3
 
 const enableDebugColor = true
-const enableDebugBox = true
 const debugColor = (svg, color) => {
     if (!enableDebugColor) return
     svg.append("rect")
@@ -9,13 +8,15 @@ const debugColor = (svg, color) => {
         .attr("height", "100%")
         .attr("fill", color)
 }
+
+const enableDebugBox = false
 const debugBox = (svg, dimensions) => {
     if (!enableDebugBox) return
 
     if (!(dimensions.right > dimensions.left))
-        console.warn("right must be greater than left")
+        console.warn("right should be greater than left")
     if (!(dimensions.bottom > dimensions.top))
-        console.warn("bottom must be greater than top")
+        console.warn("bottom should be greater than top")
 
     svg.append("rect")
         .attr("x", dimensions.left)
@@ -202,6 +203,37 @@ figureCDimensions = {
 }
 
 function figureC(dataset) {
+    const xAccessor = (d) => +d.duration
+    const yAccessor = (d) => +d.median_step
+    const colorAccessor = (d) => {
+        switch (d.fate) {
+            case "divided":
+                return "#498cdb"
+            case "left / lost":
+                return "#ed7e52"
+            case "present at end":
+                return "#3dba8d"
+            default:
+                console.warn(d.fate)
+                return "black"
+        }
+    }
+
+    const xScale = d3
+        .scaleLinear()
+        .domain([0, d3.max(dataset, xAccessor)])
+        .domain([0, 150])
+        .range([figureCDimensions.left, figureCDimensions.right])
+
+    const yScale = d3
+        .scaleLinear()
+        .domain([0, d3.max(dataset, yAccessor)])
+        .domain([0, 80])
+        .range([figureCDimensions.bottom, figureCDimensions.top])
+
+    const xAccessorScale = (d) => xScale(xAccessor(d))
+    const yAccessorScale = (d) => yScale(yAccessor(d))
+
     const svg = dashboard
         .append("svg")
         .attr("width", figureCDimensions.width)
@@ -210,4 +242,24 @@ function figureC(dataset) {
 
     debugColor(svg, "#DDDDDD")
     debugBox(svg, figureBDimensions)
+
+    svg.append("g")
+        .selectAll("circle")
+        .data(dataset)
+        .enter()
+        .append("circle")
+        .attr("cx", xAccessorScale)
+        .attr("cy", yAccessorScale)
+        .attr("r", 3)
+        .attr("fill", colorAccessor)
+
+    const xAxisGen = d3.axisBottom(xScale)
+    svg.append("g")
+        .call(xAxisGen)
+        .style("transform", `translateY(${figureCDimensions.bottom}px)`)
+
+    const yAxisGen = d3.axisLeft(yScale)
+    svg.append("g")
+        .call(yAxisGen)
+        .style("transform", `translateX(${figureCDimensions.left}px)`)
 }
