@@ -65,12 +65,15 @@ debugBox(dashboard, dimensions)
 d3.csv("data/per_frame.csv").then((dataset) => {
     figureA(dataset)
     figureB(dataset)
+})
+
+d3.csv("data/segments.csv").then((dataset) => {
     figureC(dataset)
 })
 
 let figureADimensions = {
     width: (dimensions.width * 2) / 3,
-    height: (dimensions.height * 3) / 8,
+    height: dimensions.height / 3,
     padding: { ...dimensions.padding },
 }
 figureADimensions = {
@@ -127,7 +130,7 @@ function figureA(dataset) {
 
 let figureBDimensions = {
     width: (dimensions.width * 2) / 3,
-    height: (dimensions.height * 3) / 8,
+    height: dimensions.height / 3,
     padding: { ...dimensions.padding },
 }
 figureBDimensions = {
@@ -173,4 +176,38 @@ function figureB(dataset) {
         .attr("stroke", "steelblue")
         .attr("stroke-width", 2)
         .attr("fill", "none")
+
+    const xAxisGen = d3.axisBottom(xScale)
+    svg.append("g")
+        .call(xAxisGen)
+        .style("transform", `translateY(${figureBDimensions.bottom}px)`)
+
+    const yAxisGen = d3.axisLeft(yScale)
+    svg.append("g")
+        .call(yAxisGen)
+        .style("transform", `translateX(${figureBDimensions.left}px)`)
+}
+
+let figureCDimensions = {
+    width: (dimensions.width * 2) / 3,
+    height: dimensions.height / 3,
+    padding: { ...dimensions.padding },
+}
+figureCDimensions = {
+    ...figureCDimensions,
+    top: figureCDimensions.padding.top,
+    left: figureCDimensions.padding.left,
+    right: figureCDimensions.width - figureCDimensions.padding.right,
+    bottom: figureCDimensions.height - figureCDimensions.padding.bottom,
+}
+
+function figureC(dataset) {
+    const svg = dashboard
+        .append("svg")
+        .attr("width", figureCDimensions.width)
+        .attr("height", figureCDimensions.height)
+        .attr("y", figureADimensions.height + figureCDimensions.height)
+
+    debugColor(svg, "#DDDDDD")
+    debugBox(svg, figureBDimensions)
 }
