@@ -9,7 +9,7 @@ const debugColor = (svg, color) => {
         .attr("fill", color)
 }
 
-const enableDebugBox = true
+const enableDebugBox = false
 const debugBox = (svg, dimensions) => {
     if (!enableDebugBox) return
 
@@ -71,11 +71,14 @@ d3.csv("data/per_frame.csv").then((dataset) => {
 d3.csv("data/segments.csv").then((dataset) => {
     figureC(dataset)
     figureD(dataset)
-    figureE(dataset)
 })
 
 d3.csv("data/cells.csv").then((dataset) => {
     figureF(dataset)
+})
+
+d3.csv("data/GT/MCF10A/GT_FLD_102.csv").then((dataset) => {
+    figureE(dataset)
 })
 
 // ================
@@ -145,7 +148,7 @@ function figureA(dataset) {
 
 let figureBDimensions = {
     width: (dimensions.width * 3) / 4,
-    height: dimensions.height / 4,
+    height: dimensions.height / 8,
     padding: { ...dimensions.padding },
 }
 figureBDimensions = {
@@ -254,10 +257,10 @@ function figureC(dataset) {
         .append("svg")
         .attr("width", figureCDimensions.width)
         .attr("height", figureCDimensions.height)
-        .attr("y", figureADimensions.height + figureCDimensions.height)
+        .attr("y", figureADimensions.height + figureBDimensions.height)
 
     debugColor(svg, "#DDDDDD")
-    debugBox(svg, figureBDimensions)
+    debugBox(svg, figureCDimensions)
 
     svg.append("g")
         .selectAll("circle")
@@ -488,7 +491,7 @@ function drawBoxPlot(boxes, xScale, yScale) {
 
 let figureEDimensions = {
     width: (dimensions.width * 3) / 4,
-    height: dimensions.height / 4,
+    height: (dimensions.height * 3) / 8,
     padding: { ...dimensions.padding },
 }
 figureEDimensions = {
@@ -500,14 +503,33 @@ figureEDimensions = {
 }
 
 function figureE(dataset) {
-    let datasetLineage1592 = dataset.filter((d) => +d.lineage === 1592)
+    let datasetLineage1592 = dataset.filter((d) => +d.track_id === 1592)
 
-    const xAccessor = (d) => +d.end
+    const xAccessor = (d) => +d.frame_t
 
     const xScale = d3
         .scaleLinear()
         .domain([0, d3.max(datasetLineage1592, xAccessor)])
         .range([figureEDimensions.left, figureEDimensions.right])
+
+    const root = d3
+        .stratify()
+        .id((d) => d.cell_id)
+        .parentId((d) => (d.PARENT_ID === "-1" ? null : d.PARENT_ID))(
+        datasetLineage1592,
+    )
+
+    const treeLayout = d3
+        .tree()
+        .size([
+            figureEDimensions.height -
+                figureEDimensions.padding.top -
+                figureEDimensions.padding.bottom,
+            figureEDimensions.width -
+                figureEDimensions.padding.left -
+                figureEDimensions.padding.right,
+        ])
+    treeLayout(root)
 
     const svg = dashboard
         .append("svg")
@@ -516,12 +538,54 @@ function figureE(dataset) {
         .attr(
             "y",
             figureADimensions.height +
-                figureEDimensions.height +
+                figureBDimensions.height +
                 figureCDimensions.height,
         )
 
     debugColor(svg, "#CCCCCC")
     debugBox(svg, figureEDimensions)
+
+    const tree = svg
+        .append("svg")
+        .attr("x", figureEDimensions.left)
+        .attr("y", figureEDimensions.top)
+
+    // Links
+    tree.append("g")
+        .attr("fill", "none")
+        .attr("stroke", "#999")
+        .selectAll("path")
+        .data(root.links())
+        .join("path")
+        .attr(
+            "d",
+            d3
+                .linkHorizontal()
+                .x((d) => d.y)
+                .y((d) => d.x),
+        )
+
+    // Nodes
+    const node = tree
+        .append("g")
+        .selectAll("g")
+        .data(root.descendants())
+        .join("g")
+        .attr("transform", (d) => `translate(${d.y},${d.x})`)
+
+    node.append("circle").attr("r", 2).attr("fill", "steelblue")
+    //.attr("fill", (d) => (d.children ? "#555" : "#999"))
+
+    node.append("text")
+        .attr("dy", 3.3)
+        .attr("font-size", 10)
+        .text((d) =>
+            d.data.FUTURE_STATUS == "no_future" &&
+            d.data.frame_t != xScale.domain()[1]
+                ? "X"
+                : null,
+        )
+        .attr("text-anchor", "middle")
 
     const xAxisGen = d3.axisBottom(xScale)
     svg.append("g")
