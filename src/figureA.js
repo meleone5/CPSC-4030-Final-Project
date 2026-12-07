@@ -2,7 +2,7 @@
 // === FIGURE A ===
 // ================
 
-import { figureADimensions } from "./dimensions.js"
+import { figureADimensions, figureBDimensions } from "./dimensions.js"
 import { groupByFrame } from "./utils.js"
 import { d3, debugBox, debugColor } from "./debug.js"
 
@@ -35,6 +35,22 @@ export function figureA(dataset, dashboard) {
 
     const line = d3.line().x(xAccessorScale).y(yAccessorScale)
 
+    const brush = d3
+        .brushX()
+        .extent([
+            [figureADimensions.left, figureADimensions.top],
+            [figureADimensions.right, figureADimensions.bottom],
+        ])
+        .on("brush start", ({ selection, sourceEvent }) => {
+            if (!sourceEvent) return
+            if (!selection) {
+                globalThis.clearFrameRange(brush)
+                return
+            }
+            const [x0, x1] = selection.map(xScale.invert)
+            globalThis.updateFrameRange([x0, x1], brush)
+        })
+
     svg.append("path")
         .attr("d", line(datasetByFrame))
         .attr("stroke", "steelblue")
@@ -50,4 +66,15 @@ export function figureA(dataset, dashboard) {
     svg.append("g")
         .call(yAxisGen)
         .style("transform", `translateX(${figureADimensions.left}px)`)
+
+    const brushGroup = svg.append("g").attr("class", "brush").call(brush)
+
+    globalThis.updateFrameRangeMethods.push(function (range, callingBrush) {
+        if (brush === callingBrush) return
+        brush.move(brushGroup, [xScale(range[0]), xScale(range[1])])
+    })
+    globalThis.clearFrameRangeMethods.push(function (callingBrush) {
+        if (brush === callingBrush) return
+        brush.move(brushGroup, null)
+    })
 }

@@ -42,6 +42,7 @@ export function figureF(dataset, dashboard) {
     const lineageGroups = Object.groupBy(lineages, (d) => d.lineage)
     for (const segment of Object.values(lineageGroups)) {
         svg.append("path")
+            .attr("class", "segmentPath")
             .attr("d", line(segment))
             .attr("stroke", "steelblue")
             .attr("stroke-width", 2)
@@ -57,4 +58,64 @@ export function figureF(dataset, dashboard) {
     svg.append("g")
         .call(yAxisGen)
         .style("transform", `translateX(${figureFDimensions.left}px)`)
+
+    globalThis.updateFrameRangeMethods.push(function (range) {
+        svg.selectAll(".segmentPath").remove()
+
+        if (range[0] === range[1]) {
+            for (const segment of Object.values(lineageGroups)) {
+                svg.append("path")
+                    .attr("class", "segmentPath")
+                    .attr("d", line(segment))
+                    .attr("stroke", "steelblue")
+                    .attr("stroke-width", 2)
+                    .attr("fill", "none")
+            }
+            return
+        }
+
+        const rangeInt = [Math.round(range[0]), Math.round(range[1])]
+
+        for (const segment of Object.values(lineageGroups)) {
+            const fSegment = filterRange(segment, rangeInt)
+            if (fSegment.length === 0) continue
+            const last = fSegment[fSegment.length - 1]
+
+            svg.append("path")
+                .attr("class", "segmentPath")
+                .attr("d", line(fSegment))
+                .attr("stroke", "steelblue")
+                .attr("stroke-width", 2)
+                .attr("fill", "none")
+
+            svg.append("text")
+                .attr("class", "segmentPath")
+                .attr("x", xAccessorScale(last))
+                .attr("y", yAccessorScale(last))
+                .attr(
+                    "transform",
+                    `rotate(${last.ANGLE_DEG}, ${xAccessorScale(last)}, ${yAccessorScale(last)})`,
+                )
+                .attr("text-anchor", "middle")
+                .attr("dominant-baseline", "central")
+                .text(getSymbol(last))
+        }
+    })
+}
+
+function filterRange(segment, rangeInt) {
+    return segment.filter(
+        (d) => +d.frame_t >= rangeInt[0] && +d.frame_t <= rangeInt[1],
+    )
+}
+
+function getSymbol(last) {
+    switch (last.status) {
+        case "divided":
+            return "+"
+        case "no_future":
+            return "⨯"
+        default:
+            return "•"
+    }
 }

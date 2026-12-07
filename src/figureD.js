@@ -64,8 +64,6 @@ export function figureD(dataset, dashboard) {
         boxAndW.push(entry)
     })
 
-    console.log(boxAndW)
-
     const debugPlotBounds = (i) =>
         `#${(i * 20 + 100).toString(16)}${(i * 20 + 100).toString(16)}${(i * 20 + 100).toString(16)}`
 
