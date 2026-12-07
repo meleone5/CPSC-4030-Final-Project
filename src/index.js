@@ -19,13 +19,8 @@ debugBox(dashboard, dimensions)
 loadData().then((dataset) => {
     figureA(dataset.MCF10A["102"], dashboard)
     figureB(dataset.MCF10A["102"], dashboard)
+    figureC(dataset.MCF10A["102"], dashboard)
+    figureD(dataset.MCF10A["102"], dashboard)
     figureE(dataset.MCF10A["102"], dashboard)
     figureF(dataset.MCF10A["102"], dashboard)
-})
-
-stop()
-
-d3.csv("data/segments.csv").then((dataset) => {
-    figureC(dataset, dashboard)
-    figureD(dataset, dashboard)
 })

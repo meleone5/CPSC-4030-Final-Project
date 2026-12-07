@@ -6,10 +6,15 @@ export function getDisplacementByFrame(datasetByFrame) {
     const displacementByFrame = []
     for (let i = 0; i < datasetByFrame.length; i++) {
         let num = 0
+        let skips = 0
         for (const entry of datasetByFrame[i]) {
+            if (entry.DISPLACEMENT === "") {
+                skips++
+                continue
+            }
             num += +entry.DISPLACEMENT
         }
-        num /= datasetByFrame[i].length
+        num /= datasetByFrame[i].length - skips
         displacementByFrame.push({ displacement: num })
     }
     return displacementByFrame
@@ -21,7 +26,9 @@ export function getCellLineages(dataset) {
         lineages.set(+entry.cell_id, {
             x: +entry.position_x_t,
             y: +entry.position_y_t,
+            frame_t: +entry.frame_t,
             status: entry.FUTURE_STATUS,
+            DISPLACEMENT: +entry.DISPLACEMENT,
             lineage: getLineageId(lineages, entry),
         })
     }
@@ -40,5 +47,33 @@ function getLineageId(lineages, entry) {
         } else {
             return lineages.get(+entry.PARENT_ID).lineage
         }
+    }
+}
+
+export function constructLineageInformation(dataset) {
+    const lineages = getCellLineages(dataset)
+    const lineageGroups = Object.values(
+        Object.groupBy(lineages, (d) => d.lineage),
+    )
+    const lineageSteps = getDisplacementByFrame(lineageGroups)
+
+    const lineageInformation = []
+    for (let i = 0; i < lineageGroups.length; i++) {
+        lineageInformation.push({
+            fate: getLineageFate(dataset, lineageGroups, i),
+            length: lineageGroups[i].length,
+            lineage: lineageGroups[i],
+            displacement: lineageSteps[i].displacement,
+        })
+    }
+    return lineageInformation
+}
+
+function getLineageFate(dataset, lineageGroups, i) {
+    const group = lineageGroups[i]
+    if (group[group.length - 1].frame_t !== groupByFrame(dataset).length) {
+        return group[group.length - 1].status
+    } else {
+        return "present_at_end"
     }
 }

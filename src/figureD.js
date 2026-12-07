@@ -4,32 +4,32 @@
 
 import { figureDDimensions } from "./dimensions.js"
 import { d3, debugBox, debugColor } from "./debug.js"
+import { constructLineageInformation, getCellLineages } from "./utils.js"
 
 export function figureD(dataset, dashboard) {
-    let datasetClean = dataset.filter((d) => d.median_step !== "")
-    let lineages = Object.groupBy(datasetClean, (d) => +d.lineage)
-    lineages = Object.entries(lineages).reduce(
-        (acc, [key, arr]) => {
-            if (arr.length < 5) {
-                acc.other.push(...arr)
-            } else {
-                acc[key] = arr
-            }
-            return acc
-        },
-        { other: [] },
-    )
+    const lineages = constructLineageInformation(dataset)
 
-    const xAccessor = (d) => +d.median_step
+    const lineageGroups = {
+        other: [],
+    }
+    for (const lineage of lineages) {
+        if (lineage.length < 100) {
+            lineageGroups.other.push(...lineage.lineage)
+        } else {
+            lineageGroups[lineage.lineage[0].lineage] = lineage.lineage
+        }
+    }
+
+    const xAccessor = (d) => d.DISPLACEMENT
 
     const xScale = d3
         .scaleLinear()
-        .domain([0, d3.max(datasetClean, xAccessor)])
+        .domain([0, d3.max(getCellLineages(dataset), xAccessor)])
         .range([figureDDimensions.left, figureDDimensions.right])
 
     const yScale = d3
         .scaleBand()
-        .domain(Object.keys(lineages))
+        .domain(Object.keys(lineageGroups))
         .range([figureDDimensions.bottom, figureDDimensions.top])
         .padding(0.25)
 
@@ -42,30 +42,29 @@ export function figureD(dataset, dashboard) {
     debugColor(svg, "#CCCCCC")
     debugBox(svg, figureDDimensions)
 
-    let lineageSorted = Object.fromEntries(
-        Object.entries(lineages).map(([key, arr]) => [
-            key,
-            arr.toSorted((a, b) => +a.median_step - +b.median_step),
+    const lineagesSorted = Object.fromEntries(
+        Object.entries(lineageGroups).map(([k, v]) => [
+            k,
+            [...v].sort((a, b) => a.DISPLACEMENT - b.DISPLACEMENT),
         ]),
     )
 
     let boxAndW = []
 
-    Object.entries(lineageSorted).forEach(([key, arr]) => {
+    Object.entries(lineagesSorted).forEach(([k, v]) => {
         let entry = {
-            id: key,
-            q1: d3.quantile(arr, 0.25, xAccessor),
-            median: d3.quantile(arr, 0.5, xAccessor),
-            q3: d3.quantile(arr, 0.75, xAccessor),
-        }
-        entry = {
-            ...entry,
-            min: d3.min(arr, xAccessor), //entry.q1 - 1.5 * (entry.q3 - entry.q1),
-            max: d3.max(arr, xAccessor), //entry.q3 + 1.5 * (entry.q3 - entry.q1),
+            id: k,
+            min: d3.min(v, xAccessor),
+            q1: d3.quantile(v, 0.25, xAccessor),
+            median: d3.quantile(v, 0.5, xAccessor),
+            q3: d3.quantile(v, 0.75, xAccessor),
+            max: d3.max(v, xAccessor),
         }
 
         boxAndW.push(entry)
     })
+
+    console.log(boxAndW)
 
     const debugPlotBounds = (i) =>
         `#${(i * 20 + 100).toString(16)}${(i * 20 + 100).toString(16)}${(i * 20 + 100).toString(16)}`
