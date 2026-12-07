@@ -1,13 +1,11 @@
-const ratio = 0.975
-const padding = 30
 export let dimensions = {
-    width: window.innerWidth * ratio,
-    height: window.innerHeight * ratio,
+    width: window.innerWidth,
+    height: window.innerHeight,
     padding: {
-        top: padding,
-        left: padding,
-        right: padding,
-        bottom: padding,
+        top: 30,
+        left: 30,
+        right: 30,
+        bottom: 30,
     },
 }
 dimensions = {
@@ -35,6 +33,7 @@ export let figureBDimensions = {
     width: (dimensions.width * 3) / 4,
     height: dimensions.height / 8,
     padding: { ...dimensions.padding },
+    y: figureADimensions.height,
 }
 figureBDimensions = {
     ...figureBDimensions,
@@ -48,6 +47,7 @@ export let figureCDimensions = {
     width: (dimensions.width * 3) / 4,
     height: dimensions.height / 4,
     padding: { ...dimensions.padding },
+    y: figureBDimensions.y + figureBDimensions.height,
 }
 figureCDimensions = {
     ...figureCDimensions,
@@ -64,6 +64,7 @@ export let figureDDimensions = {
         ...dimensions.padding,
         left: 40,
     },
+    x: figureADimensions.width,
 }
 figureDDimensions = {
     ...figureDDimensions,
@@ -77,6 +78,10 @@ export let figureEDimensions = {
     width: (dimensions.width * 3) / 4,
     height: (dimensions.height * 3) / 8,
     padding: { ...dimensions.padding },
+    y:
+        figureADimensions.height +
+        figureBDimensions.height +
+        figureCDimensions.height,
 }
 figureEDimensions = {
     ...figureEDimensions,
@@ -90,6 +95,7 @@ export let figureFDimensions = {
     width: dimensions.width / 4,
     height: dimensions.width / 4,
     padding: { ...dimensions.padding },
+    x: figureEDimensions.width,
 }
 figureFDimensions = {
     ...figureFDimensions,
@@ -97,4 +103,5 @@ figureFDimensions = {
     left: figureFDimensions.padding.left,
     right: figureFDimensions.width - figureFDimensions.padding.right,
     bottom: figureFDimensions.height - figureFDimensions.padding.bottom,
+    y: dimensions.height - figureFDimensions.height,
 }

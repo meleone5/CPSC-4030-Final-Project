@@ -2,27 +2,26 @@
 // === FIGURE F ===
 // ================
 
-import {
-    dimensions,
-    figureEDimensions,
-    figureFDimensions,
-} from "./dimensions.js"
+import { figureFDimensions } from "./dimensions.js"
 import { d3, debugBox, debugColor } from "./debug.js"
+import { getCellLineages } from "./utils.js"
 
 export function figureF(dataset, dashboard) {
-    let datasetLineage1592 = dataset.filter((d) => +d.track_id === 1592)
+    const lineages = getCellLineages(
+        dataset.filter((d) => +d.track_id === 1592),
+    )
 
-    const xAccessor = (d) => +d.position_x_t
-    const yAccessor = (d) => +d.position_y_t
+    const xAccessor = (d) => d.x
+    const yAccessor = (d) => d.y
 
     const xScale = d3
         .scaleLinear()
-        .domain([0, d3.max(datasetLineage1592, xAccessor)])
+        .domain([0, d3.max(lineages, xAccessor)])
         .range([figureFDimensions.left, figureFDimensions.right])
 
     const yScale = d3
         .scaleLinear()
-        .domain([0, d3.max(datasetLineage1592, yAccessor)])
+        .domain([0, d3.max(lineages, yAccessor)])
         .range([figureFDimensions.top, figureFDimensions.bottom])
 
     const xAccessorScale = (d) => xScale(xAccessor(d))
@@ -32,18 +31,18 @@ export function figureF(dataset, dashboard) {
         .append("svg")
         .attr("width", figureFDimensions.width)
         .attr("height", figureFDimensions.height)
-        .attr("x", figureEDimensions.width)
-        .attr("y", dimensions.height - figureFDimensions.height)
+        .attr("x", figureFDimensions.x)
+        .attr("y", figureFDimensions.y)
 
     debugColor(svg, "#DDDDDD")
     debugBox(svg, figureFDimensions)
 
     const line = d3.line().x(xAccessorScale).y(yAccessorScale)
 
-    const segmentPaths = Object.groupBy(datasetLineage1592, (d) => d.seg_id)
-    for (const array of Object.values(segmentPaths)) {
+    const lineageGroups = Object.groupBy(lineages, (d) => d.lineage)
+    for (const segment of Object.values(lineageGroups)) {
         svg.append("path")
-            .attr("d", line(array))
+            .attr("d", line(segment))
             .attr("stroke", "steelblue")
             .attr("stroke-width", 2)
             .attr("fill", "none")

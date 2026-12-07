@@ -3,23 +3,26 @@
 // ================
 
 import { figureADimensions } from "./dimensions.js"
+import { groupByFrame } from "./utils.js"
 import { d3, debugBox, debugColor } from "./debug.js"
 
 export function figureA(dataset, dashboard) {
-    const xAccessor = (d) => +d.frame_t
-    const yAccessor = (d) => +d.cells
+    const datasetByFrame = groupByFrame(dataset)
+
+    const xAccessor = (d, i) => i + 1
+    const yAccessor = (d) => d.length
 
     const xScale = d3
         .scaleLinear()
-        .domain([0, d3.max(dataset, xAccessor)])
+        .domain(d3.extent(datasetByFrame, xAccessor))
         .range([figureADimensions.left, figureADimensions.right])
 
     const yScale = d3
         .scaleLinear()
-        .domain([0, d3.max(dataset, yAccessor)])
+        .domain([0, d3.max(datasetByFrame, yAccessor)])
         .range([figureADimensions.bottom, figureADimensions.top])
 
-    const xAccessorScale = (d) => xScale(xAccessor(d))
+    const xAccessorScale = (d, i) => xScale(xAccessor(d, i))
     const yAccessorScale = (d) => yScale(yAccessor(d))
 
     const svg = dashboard
@@ -33,7 +36,7 @@ export function figureA(dataset, dashboard) {
     const line = d3.line().x(xAccessorScale).y(yAccessorScale)
 
     svg.append("path")
-        .attr("d", line(dataset))
+        .attr("d", line(datasetByFrame))
         .attr("stroke", "steelblue")
         .attr("stroke-width", 2)
         .attr("fill", "none")

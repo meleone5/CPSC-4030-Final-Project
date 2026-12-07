@@ -1,22 +1,22 @@
 {
-  "name": "d3js",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "npx http-server src"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs",
-  "devDependencies": {
-    "@eslint/js": "^10.0.1",
-    "@types/d3": "^7.4.3",
-    "d3": "^7.9.2",
-    "eslint": "^10.15.0",
-    "globals": "^17.14.0",
-    "prettier": "^3.10.1"
-  }
+    "name": "d3js",
+    "version": "1.0.0",
+    "description": "",
+    "main": "index.js",
+    "scripts": {
+        "test": "echo \"Error: no test specified\" && exit 1",
+        "dev": "npx http-server src"
+    },
+    "keywords": [],
+    "author": "",
+    "license": "ISC",
+    "type": "module",
+    "devDependencies": {
+        "@eslint/js": "^10.0.1",
+        "@types/d3": "^7.4.3",
+        "d3": "^7.9.2",
+        "eslint": "^10.15.0",
+        "globals": "^17.14.0",
+        "prettier": "^3.10.1"
+    }
 }

@@ -2,11 +2,7 @@
 // === FIGURE C ===
 // ================
 
-import {
-    figureADimensions,
-    figureBDimensions,
-    figureCDimensions,
-} from "./dimensions.js"
+import { figureCDimensions } from "./dimensions.js"
 import { d3, debugBox, debugColor } from "./debug.js"
 
 export function figureC(dataset, dashboard) {
@@ -43,7 +39,7 @@ export function figureC(dataset, dashboard) {
         .append("svg")
         .attr("width", figureCDimensions.width)
         .attr("height", figureCDimensions.height)
-        .attr("y", figureADimensions.height + figureBDimensions.height)
+        .attr("y", figureCDimensions.y)
 
     debugColor(svg, "#DDDDDD")
     debugBox(svg, figureCDimensions)

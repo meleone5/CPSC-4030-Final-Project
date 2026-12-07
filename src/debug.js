@@ -34,3 +34,7 @@ export function debugBox(svg, dimensions) {
         .attr("stroke-width", "2px")
         .attr("fill", "none")
 }
+
+export function stop() {
+    throw new Error("STOP")
+}

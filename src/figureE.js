@@ -2,12 +2,7 @@
 // === FIGURE E ===
 // ================
 
-import {
-    figureADimensions,
-    figureBDimensions,
-    figureCDimensions,
-    figureEDimensions,
-} from "./dimensions.js"
+import { figureEDimensions } from "./dimensions.js"
 import { d3, debugBox, debugColor } from "./debug.js"
 
 export function figureE(dataset, dashboard) {
@@ -43,12 +38,7 @@ export function figureE(dataset, dashboard) {
         .append("svg")
         .attr("width", figureEDimensions.width)
         .attr("height", figureEDimensions.height)
-        .attr(
-            "y",
-            figureADimensions.height +
-                figureBDimensions.height +
-                figureCDimensions.height,
-        )
+        .attr("y", figureEDimensions.y)
 
     debugColor(svg, "#CCCCCC")
     debugBox(svg, figureEDimensions)
@@ -88,8 +78,8 @@ export function figureE(dataset, dashboard) {
         .attr("dy", 3.3)
         .attr("font-size", 10)
         .text((d) =>
-            d.data.FUTURE_STATUS == "no_future" &&
-            d.data.frame_t != xScale.domain()[1]
+            d.data.FUTURE_STATUS === "no_future" &&
+            +d.data.frame_t !== xScale.domain()[1]
                 ? "X"
                 : null,
         )

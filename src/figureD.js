@@ -2,7 +2,7 @@
 // === FIGURE D ===
 // ================
 
-import { figureADimensions, figureDDimensions } from "./dimensions.js"
+import { figureDDimensions } from "./dimensions.js"
 import { d3, debugBox, debugColor } from "./debug.js"
 
 export function figureD(dataset, dashboard) {
@@ -37,7 +37,7 @@ export function figureD(dataset, dashboard) {
         .append("svg")
         .attr("width", figureDDimensions.width)
         .attr("height", figureDDimensions.height)
-        .attr("x", figureADimensions.width)
+        .attr("x", figureDDimensions.x)
 
     debugColor(svg, "#CCCCCC")
     debugBox(svg, figureDDimensions)
