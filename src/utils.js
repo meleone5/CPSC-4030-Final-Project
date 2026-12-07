@@ -15,7 +15,7 @@ export function getDisplacementByFrame(datasetByFrame) {
             num += +entry.DISPLACEMENT
         }
         num /= datasetByFrame[i].length - skips
-        displacementByFrame.push({ displacement: num })
+        displacementByFrame.push({ DISPLACEMENT: num })
     }
     return displacementByFrame
 }

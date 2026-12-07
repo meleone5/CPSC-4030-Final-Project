@@ -44,7 +44,7 @@ export function figureC(dataset, dashboard) {
         .attr("height", figureCDimensions.height)
         .attr("y", figureCDimensions.y)
 
-    debugColor(svg, "#DDDDDD")
+    debugColor(svg, "#CCCCCC")
     debugBox(svg, figureCDimensions)
 
     svg.append("g")

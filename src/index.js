@@ -32,9 +32,9 @@ debugBox(dashboard, dimensions)
 
 loadData().then((dataset) => {
     d3.select("#loading").remove()
-    figureA(dataset.MCF10A["102"], dashboard)
-    figureB(dataset.MCF10A["102"], dashboard)
-    figureC(dataset.MCF10A["102"], dashboard)
+    figureA(dataset.MCF10A, dashboard)
+    figureB(dataset, dashboard)
+    //figureC(dataset.MCF10A["102"], dashboard)
     figureD(dataset.MCF10A["102"], dashboard)
     figureE(dataset.MCF10A["102"], dashboard)
     figureF(dataset.MCF10A["102"], dashboard)
