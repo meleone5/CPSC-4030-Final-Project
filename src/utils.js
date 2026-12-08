@@ -26,7 +26,6 @@ export function getCellLineages(dataset) {
         lineages.set(+entry.cell_id, {
             x: +entry.position_x_t,
             y: +entry.position_y_t,
-            origin: entry.lineage,
             frame_t: +entry.frame_t,
             track_id: +entry.track_id,
             status: entry.FUTURE_STATUS,

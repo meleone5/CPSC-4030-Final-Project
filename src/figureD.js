@@ -7,6 +7,17 @@ import { d3, debugBox, debugColor } from "./debug.js"
 import { constructLineageInformation, getCellLineages } from "./utils.js"
 
 export function figureD(dataset, dashboard) {
+    const svg = dashboard
+        .append("svg")
+        .attr("width", figureDDimensions.width)
+        .attr("height", figureDDimensions.height)
+        .attr("x", figureDDimensions.x)
+
+    debugColor(svg, "#BBBBBB")
+    debugBox(svg, figureDDimensions)
+}
+
+function oldFigureD(dataset, dashboard) {
     const lineages = constructLineageInformation(dataset)
 
     const lineageGroups = {

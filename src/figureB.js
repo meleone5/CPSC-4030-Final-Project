@@ -60,22 +60,6 @@ export function figureB(dataset, dashboard) {
 
         const line = d3.line().x(xAccessorScale).y(yAccessorScale)
 
-        svg.append("path")
-            .attr("class", `${cellName}-AVG`)
-            .attr("d", line(aggregateDisplacementByFrame))
-            .attr("stroke", getColorFromCellType(cellName))
-            .attr("stroke-width", 2)
-            .attr("opacity", 1)
-            .attr("original-opacity", 1)
-            .attr("all-false-opacity", 1)
-            .attr("fill", "none")
-        //.on("mouseover", function () {
-        //    d3.select(this).attr("stroke", "black")
-        //})
-        //.on("mouseout", function () {
-        //    d3.select(this).attr("stroke", "steelblue")
-        //})
-
         for (const [lineName, data] of Object.entries(cellLines)) {
             const displacement = getDisplacementByFrame(groupByFrame(data))
 
@@ -89,6 +73,22 @@ export function figureB(dataset, dashboard) {
                 .attr("all-false-opacity", 1 / Object.keys(cellLines).length)
                 .attr("fill", "none")
         }
+
+        svg.append("path")
+            .attr("class", `${cellName}-AVG`)
+            .attr("d", line(aggregateDisplacementByFrame))
+            .attr("stroke", "black") //getColorFromCellType(cellName))
+            .attr("stroke-width", 2)
+            .attr("opacity", 1)
+            .attr("original-opacity", 1)
+            .attr("all-false-opacity", 1)
+            .attr("fill", "none")
+        //.on("mouseover", function () {
+        //    d3.select(this).attr("stroke", "black")
+        //})
+        //.on("mouseout", function () {
+        //    d3.select(this).attr("stroke", "steelblue")
+        //})
 
         const xAxisGen = d3.axisBottom(xScale)
         svg.append("g")

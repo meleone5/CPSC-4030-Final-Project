@@ -90,34 +90,34 @@ export async function loadData() {
         FLD_4: U87_4,
     }
 
-    HEK293T_2.forEach((d) => (d.lineage = "HEK293T-FLD_2"))
-    HEK293T_5.forEach((d) => (d.lineage = "HEK293T-FLD_5"))
-    HEK293T_8.forEach((d) => (d.lineage = "HEK293T-FLD_8"))
-    HEK293T_14.forEach((d) => (d.lineage = "HEK293T-FLD_14"))
-    HEK293T_23.forEach((d) => (d.lineage = "HEK293T-FLD_23"))
-    HEK293T_29.forEach((d) => (d.lineage = "HEK293T-FLD_29"))
-
-    MCF10A_102.forEach((d) => (d.lineage = "MCF10A-FLD_102"))
-    MCF10A_103.forEach((d) => (d.lineage = "MCF10A-FLD_103"))
-    MCF10A_104.forEach((d) => (d.lineage = "MCF10A-FLD_104"))
-    MCF10A_106.forEach((d) => (d.lineage = "MCF10A-FLD_106"))
-    MCF10A_107.forEach((d) => (d.lineage = "MCF10A-FLD_107"))
-    MCF10A_108.forEach((d) => (d.lineage = "MCF10A-FLD_108"))
-    MCF10A_110.forEach((d) => (d.lineage = "MCF10A-FLD_110"))
-    MCF10A_111.forEach((d) => (d.lineage = "MCF10A-FLD_111"))
-    MCF10A_113.forEach((d) => (d.lineage = "MCF10A-FLD_113"))
-
-    MDA_MB_231_1.forEach((d) => (d.lineage = "MDA-MB-231-FLD_1"))
-    MDA_MB_231_2.forEach((d) => (d.lineage = "MDA-MB-231-FLD_2"))
-    MDA_MB_231_3.forEach((d) => (d.lineage = "MDA-MB-231-FLD_3"))
-    MDA_MB_231_4.forEach((d) => (d.lineage = "MDA-MB-231-FLD_4"))
-    MDA_MB_231_5.forEach((d) => (d.lineage = "MDA-MB-231-FLD_5"))
-    MDA_MB_231_6.forEach((d) => (d.lineage = "MDA-MB-231-FLD_6"))
-
-    U87_1.forEach((d) => (d.lineage = "U87-FLD_1"))
-    U87_2.forEach((d) => (d.lineage = "U87-FLD_2"))
-    U87_3.forEach((d) => (d.lineage = "U87-FLD_3"))
-    U87_4.forEach((d) => (d.lineage = "U87-FLD_4"))
+    //HEK293T_2.forEach((d) => (d.lineage = "HEK293T-FLD_2"))
+    //HEK293T_5.forEach((d) => (d.lineage = "HEK293T-FLD_5"))
+    //HEK293T_8.forEach((d) => (d.lineage = "HEK293T-FLD_8"))
+    //HEK293T_14.forEach((d) => (d.lineage = "HEK293T-FLD_14"))
+    //HEK293T_23.forEach((d) => (d.lineage = "HEK293T-FLD_23"))
+    //HEK293T_29.forEach((d) => (d.lineage = "HEK293T-FLD_29"))
+    //
+    //MCF10A_102.forEach((d) => (d.lineage = "MCF10A-FLD_102"))
+    //MCF10A_103.forEach((d) => (d.lineage = "MCF10A-FLD_103"))
+    //MCF10A_104.forEach((d) => (d.lineage = "MCF10A-FLD_104"))
+    //MCF10A_106.forEach((d) => (d.lineage = "MCF10A-FLD_106"))
+    //MCF10A_107.forEach((d) => (d.lineage = "MCF10A-FLD_107"))
+    //MCF10A_108.forEach((d) => (d.lineage = "MCF10A-FLD_108"))
+    //MCF10A_110.forEach((d) => (d.lineage = "MCF10A-FLD_110"))
+    //MCF10A_111.forEach((d) => (d.lineage = "MCF10A-FLD_111"))
+    //MCF10A_113.forEach((d) => (d.lineage = "MCF10A-FLD_113"))
+    //
+    //MDA_MB_231_1.forEach((d) => (d.lineage = "MDA-MB-231-FLD_1"))
+    //MDA_MB_231_2.forEach((d) => (d.lineage = "MDA-MB-231-FLD_2"))
+    //MDA_MB_231_3.forEach((d) => (d.lineage = "MDA-MB-231-FLD_3"))
+    //MDA_MB_231_4.forEach((d) => (d.lineage = "MDA-MB-231-FLD_4"))
+    //MDA_MB_231_5.forEach((d) => (d.lineage = "MDA-MB-231-FLD_5"))
+    //MDA_MB_231_6.forEach((d) => (d.lineage = "MDA-MB-231-FLD_6"))
+    //
+    //U87_1.forEach((d) => (d.lineage = "U87-FLD_1"))
+    //U87_2.forEach((d) => (d.lineage = "U87-FLD_2"))
+    //U87_3.forEach((d) => (d.lineage = "U87-FLD_3"))
+    //U87_4.forEach((d) => (d.lineage = "U87-FLD_4"))
 
     return {
         HEK293T: HEK293T,

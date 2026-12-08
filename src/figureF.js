@@ -4,10 +4,10 @@
 
 import { figureFDimensions } from "./dimensions.js"
 import { d3, debugBox, debugColor } from "./debug.js"
-import { getCellLineages } from "./utils.js"
+import { getCellLineages, getCellType, getColorFromCellType } from "./utils.js"
 
 export function figureF(dataset, dashboard) {
-    const lineages = getCellLineages(dataset.MCF10A.FLD_102)
+    const lineagesZZZ = getCellLineages(dataset.MCF10A.FLD_102)
 
     const xAccessor = (d) => d.x
     const yAccessor = (d) => d.y
@@ -37,8 +37,35 @@ export function figureF(dataset, dashboard) {
 
     const line = d3.line().x(xAccessorScale).y(yAccessorScale)
 
-    const groups = Object.groupBy(lineages, (d) => d.lineage)
-    drawSegments(groups, svg, line)
+    for (const [cellName, cellLines] of Object.entries(dataset)) {
+        if (cellName === "summary") continue
+        for (const [lineName, data] of Object.entries(cellLines)) {
+            const lineages = getCellLineages(data)
+            const groups = Object.groupBy(lineages, (d) => d.lineage)
+            drawSegments(groups, svg, line, `${cellName}-${lineName}`)
+
+            globalThis.updateFrameRangeMethods.push(function (range) {
+                svg.selectAll(`.${cellName}-${lineName}`).remove()
+
+                if (range[0] === range[1]) {
+                    drawSegments(groups, svg, line, `${cellName}-${lineName}`)
+                    return
+                }
+
+                const rangeI = [Math.round(range[0]), Math.round(range[1])]
+
+                drawFSegments(
+                    groups,
+                    rangeI,
+                    svg,
+                    line,
+                    `${cellName}-${lineName}`,
+                    xAccessorScale,
+                    yAccessorScale,
+                )
+            })
+        }
+    }
 
     const xAxisGen = d3.axisBottom(xScale)
     svg.append("g")
@@ -49,69 +76,52 @@ export function figureF(dataset, dashboard) {
     svg.append("g")
         .call(yAxisGen)
         .style("transform", `translateX(${figureFDimensions.left}px)`)
-
-    globalThis.updateFrameRangeMethods.push(function (range) {
-        svg.selectAll(".segmentPath").remove()
-
-        if (range[0] === range[1]) {
-            drawSegments(groups, svg, line)
-            return
-        }
-
-        const rangeI = [Math.round(range[0]), Math.round(range[1])]
-
-        drawFSegments(groups, rangeI, svg, line, xAccessorScale, yAccessorScale)
-    })
 }
 
-function drawSegments(lineageGroups, svg, line) {
+function drawSegments(lineageGroups, svg, line, lineName) {
     const allFalse = globalThis.allFalse()
     for (const segment of Object.values(lineageGroups)) {
         if (segment.length === 0) continue
-        drawSegment(svg, segment, line, allFalse)
+        drawSegment(svg, segment, line, lineName, allFalse)
     }
 }
 
-function drawFSegments(lineageGroups, rangeInt, svg, line, x, y) {
+function drawFSegments(lineageGroups, rangeInt, svg, line, lineName, x, y) {
     const allFalse = globalThis.allFalse()
     for (const segment of Object.values(lineageGroups)) {
         const fSegment = filterRange(segment, rangeInt)
         if (fSegment.length === 0) continue
 
-        drawSegment(svg, fSegment, line, allFalse)
+        drawSegment(svg, fSegment, line, lineName, allFalse)
 
-        drawSegmentHead(svg, fSegment, line, x, y, allFalse)
+        drawSegmentHead(svg, fSegment, line, lineName, x, y, allFalse)
     }
 }
 
-function drawSegment(svg, segment, line, allFalse) {
-    const lineage = segment[0].origin
-    const status = globalThis.getLineage(lineage)
-    if (!status && !allFalse) return
+function drawSegment(svg, segment, line, lineName, allFalse) {
+    const status = globalThis.getLineage(lineName) || allFalse
     svg.append("path")
-        .attr("class", `segmentPath ${lineage}`)
+        .attr("class", `${lineName}`)
         .attr("d", line(segment))
-        .attr("stroke", "steelblue")
+        .attr("stroke", getColorFromCellType(getCellType(lineName)))
         .attr("stroke-width", 2)
-        .attr("opacity", 1)
+        .attr("opacity", status ? 1 : 0)
         .attr("original-opacity", 0)
         .attr("all-false-opacity", 1)
         .attr("fill", "none")
 }
 
-function drawSegmentHead(svg, segment, line, x, y, allFalse) {
-    const lineage = segment[0].origin
-    const status = globalThis.getLineage(lineage)
-    if (!status && !allFalse) return
+function drawSegmentHead(svg, segment, line, lineName, x, y, allFalse) {
+    const status = globalThis.getLineage(lineName) || allFalse
     const last = segment[segment.length - 1]
     svg.append("text")
-        .attr("class", `segmentPath ${lineage}`)
+        .attr("class", `${lineName}`)
         .attr("x", x(last))
         .attr("y", y(last))
         .attr("transform", `rotate(${last.ANGLE_DEG}, ${x(last)}, ${y(last)})`)
         .attr("text-anchor", "middle")
         .attr("dominant-baseline", "central")
-        .attr("opacity", 1)
+        .attr("opacity", status ? 1 : 0)
         .attr("original-opacity", 0)
         .attr("all-false-opacity", 1)
         .text(getSymbol(last))
