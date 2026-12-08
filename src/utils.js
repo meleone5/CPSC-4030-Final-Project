@@ -10,7 +10,10 @@ export function getDisplacementByFrame(datasetByFrame) {
         let frame_t = null
         for (const entry of frame) {
             frame_t = +entry.frame_t
-            if (entry.DISPLACEMENT === "") {
+            if (
+                entry.DISPLACEMENT === "" ||
+                !Number.isFinite(+entry.DISPLACEMENT)
+            ) {
                 skips++
                 continue
             }

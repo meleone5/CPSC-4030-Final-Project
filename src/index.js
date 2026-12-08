@@ -65,7 +65,7 @@ globalThis.setLineage = (lineage, status) => {
     }
 
     for (const method of globalThis.setLineageMethods) {
-        method(storedRange)
+        method(storedRange, lineage, status)
     }
 
     function cellTypeAllFalse(cellType) {
@@ -108,7 +108,7 @@ loadData().then((dataset) => {
     figureA(dataset, dashboard)
     figureB(dataset, dashboard)
     //figureC(dataset.MCF10A["102"], dashboard)
-    figureD(dataset.MCF10A.FLD_102, dashboard)
+    figureD(dataset, dashboard)
     //figureE(dataset.MCF10A["102"], dashboard)
     figureF(dataset, dashboard)
     summary(dataset.summary, dashboard)

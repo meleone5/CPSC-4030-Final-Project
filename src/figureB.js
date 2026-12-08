@@ -23,6 +23,13 @@ export function figureB(dataset, dashboard) {
     debugColor(svg, "#CCCCCC")
     debugBox(svg, figureBDimensions)
 
+    svg.append("text")
+        .attr("x", 10)
+        .attr("y", 18)
+        .attr("font-size", 13)
+        .attr("font-weight", "bold")
+        .text("Average Displacement Over Time")
+
     let i = 0
     for (const [cellName, cellLines] of Object.entries(dataset)) {
         if (cellName === "summary") continue
@@ -34,7 +41,8 @@ export function figureB(dataset, dashboard) {
 
         const xScale = d3
             .scaleLinear()
-            .domain([0, d3.max(aggregateDisplacementByFrame, xAccessor)])
+            .domain([0, 384])
+            //.domain([0, d3.max(aggregateDisplacementByFrame, xAccessor)])
             .range([figureBDimensions.left, figureBDimensions.right])
 
         const bottom =
@@ -55,8 +63,8 @@ export function figureB(dataset, dashboard) {
             .attr("y", (figureBDimensions.height / 4) * i)
             .attr("width", "100%")
             .attr("height", figureBDimensions.height / 4)
-            .attr("fill", `#7F7F7F${(i + 1) * 24}`)
-            .attr("opacity", 0)
+            .attr("fill", i % 2 === 0 ? "#f1f5f9" : "white")
+            .attr("opacity", 1)
 
         const line = d3.line().x(xAccessorScale).y(yAccessorScale)
 
@@ -116,7 +124,7 @@ export function figureB(dataset, dashboard) {
                     (figureBDimensions.height / 4) * (i + 1),
                 ],
             ])
-            .on("brush start", ({ selection, sourceEvent }) => {
+            .on("start brush end", ({ selection, sourceEvent }) => {
                 if (!sourceEvent) return
                 if (!selection) {
                     globalThis.clearFrameRange(brush)
@@ -139,6 +147,7 @@ export function figureB(dataset, dashboard) {
                 .attr("width", xScale(range[1]) - xScale(range[0]))
         })
         globalThis.clearFrameRangeMethods.push(function (callingBrush) {
+            selected.attr("width", 0)
             if (brush === callingBrush) return
             brush.move(brushGroup, null)
         })

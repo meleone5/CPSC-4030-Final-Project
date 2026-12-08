@@ -7,6 +7,8 @@ import { d3, debugBox, debugColor } from "./debug.js"
 import { constructLineageInformation, getCellLineages } from "./utils.js"
 
 export function figureD(dataset, dashboard) {
+    console.log(dataset.summary)
+
     const svg = dashboard
         .append("svg")
         .attr("width", figureDDimensions.width)
@@ -15,10 +17,45 @@ export function figureD(dataset, dashboard) {
 
     debugColor(svg, "#BBBBBB")
     debugBox(svg, figureDDimensions)
+
+    const width = 200
+    const sortOptions = [
+        "A-Z",
+        "Z-A",
+        "Cell Count (Descending)",
+        "Cell Count (Ascending)",
+    ]
+    const dropdown = svg
+        .append("foreignObject")
+        .attr("x", figureDDimensions.right - width)
+        .attr("y", 5)
+        .attr("width", width)
+        .attr("height", 50)
+        .append("xhtml:select")
+        .attr("id", "sort-lineage-dropdown")
+
+    dropdown
+        .selectAll("option")
+        .data(sortOptions)
+        .enter()
+        .append("option")
+        .attr("value", (d) => d)
+        .text((d) => d)
+
+    globalThis.setLineageMethods.push(function (range, lineage, status) {
+        const type = lineage.substring(0, lineage.lastIndexOf("-"))
+        const line = lineage.substring(
+            lineage.lastIndexOf("-") + 1,
+            lineage.length,
+        )
+        const lineages = getCellLineages(dataset[type][line])
+        const groups = Object.groupBy(lineages, (d) => d.lineage)
+        //console.log(Object.keys(groups))
+    })
 }
 
 function oldFigureD(dataset, dashboard) {
-    const lineages = constructLineageInformation(dataset)
+    const lineages = constructLineageInformation(dataset.MCF10A.FLD_102)
 
     const lineageGroups = {
         other: [],

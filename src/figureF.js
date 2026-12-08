@@ -33,6 +33,13 @@ export function figureF(dataset, dashboard) {
     debugColor(svg, "#DDDDDD")
     debugBox(svg, figureFDimensions)
 
+    svg.append("text")
+        .attr("x", 10)
+        .attr("y", 18)
+        .attr("font-size", 13)
+        .attr("font-weight", "bold")
+    //.text(`Spatial Trajectories: ${dataset[0].lineage}`)
+
     const line = d3.line().x(xAccessorScale).y(yAccessorScale)
 
     for (const [cellName, cellLines] of Object.entries(dataset)) {
@@ -113,7 +120,7 @@ function drawSegment(svg, segment, line, lineName, i, allFalse) {
     if (!status) return
     svg.append("path")
         .attr("id", `${lineName}-${i}`)
-        .attr("class", `${lineName}`)
+        .attr("class", `${lineName} lineage-${segment[0].track_id}`)
         .attr("d", line(segment))
         .attr("stroke", getColorFromCellType(getCellType(lineName)))
         .attr("stroke-width", 2)

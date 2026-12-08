@@ -35,6 +35,13 @@ export function figureA(dataset, dashboard) {
     debugColor(svg, "#DDDDDD")
     debugBox(dashboard, figureADimensions)
 
+    svg.append("text")
+        .attr("x", 10)
+        .attr("y", 18)
+        .attr("font-size", 13)
+        .attr("font-weight", "bold")
+        .text("Cell Population Over Time")
+
     const line = d3.line().x(xAccessorScale).y(yAccessorScale)
 
     for (const [cellName, cellLines] of Object.entries(dataset)) {
@@ -76,9 +83,10 @@ export function figureA(dataset, dashboard) {
             [figureADimensions.left, figureADimensions.bottom],
             [figureADimensions.right, figureADimensions.height],
         ])
-        .on("brush start", ({ selection, sourceEvent }) => {
+        .on("start brush end", ({ selection, sourceEvent }) => {
             if (!sourceEvent) return
             if (!selection) {
+                selected.attr("width", 0)
                 globalThis.clearFrameRange(brush)
                 return
             }
@@ -99,6 +107,7 @@ export function figureA(dataset, dashboard) {
             .attr("width", xScale(range[1]) - xScale(range[0]))
     })
     globalThis.clearFrameRangeMethods.push(function (callingBrush) {
+        selected.attr("width", 0)
         if (brush === callingBrush) return
         brush.move(brushGroup, null)
     })
