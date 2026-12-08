@@ -76,7 +76,7 @@ export function figureB(dataset, dashboard) {
         svg.append("path")
             .attr("class", `${cellName}-AVG`)
             .attr("d", line(aggregateDisplacementByFrame))
-            .attr("stroke", "black") //getColorFromCellType(cellName))
+            .attr("stroke", getColorFromCellType(cellName))
             .attr("stroke-width", 2)
             .attr("opacity", 1)
             .attr("original-opacity", 1)
