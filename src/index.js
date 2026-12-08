@@ -26,6 +26,7 @@ globalThis.clearFrameRange = (callingBrush) => {
 
 const lineageStatus = new Map()
 const typeStatus = new Map()
+globalThis.setLineageMethods = []
 globalThis.setLineage = (lineage, status) => {
     const cellType = getCellType(lineage)
 
@@ -41,24 +42,28 @@ globalThis.setLineage = (lineage, status) => {
     }
 
     d3.selectAll(`.${cellType}-AVG`).attr(
-        "stroke-opacity",
+        "opacity",
         cellTypeAllFalse(cellType) ? 1 : 0,
     )
 
     let allFalse = true
     for (const [lineage, status] of lineageStatus) {
         allFalse = allFalse && !status
-        d3.selectAll(`.${lineage}`).attr("stroke-opacity", function () {
+        d3.selectAll(`.${lineage}`).attr("opacity", function () {
             return status ? 1 : d3.select(this).attr("original-opacity")
         })
     }
 
     if (allFalse) {
         for (const [lineage] of lineageStatus) {
-            d3.selectAll(`.${lineage}`).attr("stroke-opacity", function () {
+            d3.selectAll(`.${lineage}`).attr("opacity", function () {
                 return d3.select(this).attr("all-false-opacity")
             })
         }
+    }
+
+    for (const method of globalThis.setLineageMethods) {
+        method()
     }
 
     function cellTypeAllFalse(cellType) {
@@ -71,6 +76,21 @@ globalThis.setLineage = (lineage, status) => {
 }
 globalThis.getLineage = (lineage) => {
     return lineageStatus.get(lineage)
+}
+globalThis.allFalse = () => {
+    let allFalse = true
+    for (const [, status] of lineageStatus) {
+        allFalse = allFalse && !status
+    }
+    return allFalse
+}
+globalThis.lineageTypeAllFalse = (cellType) => {
+    if (!typeStatus.has(cellType)) return true
+    let allFalse = true
+    for (const status of Object.values(typeStatus.get(cellType))) {
+        allFalse = allFalse && !status
+    }
+    return allFalse
 }
 
 const dashboard = d3

@@ -31,7 +31,7 @@ summaryDimensions = {
 
 export let figureADimensions = {
     width: (dimensions.width * 3) / 4,
-    height: dimensions.height / 3,
+    height: dimensions.height / 4,
     padding: { ...dimensions.padding },
     y: summaryDimensions.height,
 }
@@ -45,7 +45,7 @@ figureADimensions = {
 
 export let figureBDimensions = {
     width: (dimensions.width * 3) / 4,
-    height: (dimensions.height * 7) / 24,
+    height: (dimensions.height * 9) / 24,
     padding: { ...dimensions.padding, top: 5, bottom: 20 },
     y: figureADimensions.y + figureADimensions.height,
 }

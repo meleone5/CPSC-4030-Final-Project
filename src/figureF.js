@@ -37,15 +37,8 @@ export function figureF(dataset, dashboard) {
 
     const line = d3.line().x(xAccessorScale).y(yAccessorScale)
 
-    const lineageGroups = Object.groupBy(lineages, (d) => d.lineage)
-    for (const segment of Object.values(lineageGroups)) {
-        svg.append("path")
-            .attr("class", "segmentPath")
-            .attr("d", line(segment))
-            .attr("stroke", "steelblue")
-            .attr("stroke-width", 2)
-            .attr("fill", "none")
-    }
+    const groups = Object.groupBy(lineages, (d) => d.lineage)
+    drawSegments(groups, svg, line)
 
     const xAxisGen = d3.axisBottom(xScale)
     svg.append("g")
@@ -61,44 +54,67 @@ export function figureF(dataset, dashboard) {
         svg.selectAll(".segmentPath").remove()
 
         if (range[0] === range[1]) {
-            for (const segment of Object.values(lineageGroups)) {
-                svg.append("path")
-                    .attr("class", "segmentPath")
-                    .attr("d", line(segment))
-                    .attr("stroke", "steelblue")
-                    .attr("stroke-width", 2)
-                    .attr("fill", "none")
-            }
+            drawSegments(groups, svg, line)
             return
         }
 
-        const rangeInt = [Math.round(range[0]), Math.round(range[1])]
+        const rangeI = [Math.round(range[0]), Math.round(range[1])]
 
-        for (const segment of Object.values(lineageGroups)) {
-            const fSegment = filterRange(segment, rangeInt)
-            if (fSegment.length === 0) continue
-            const last = fSegment[fSegment.length - 1]
-
-            svg.append("path")
-                .attr("class", "segmentPath")
-                .attr("d", line(fSegment))
-                .attr("stroke", "steelblue")
-                .attr("stroke-width", 2)
-                .attr("fill", "none")
-
-            svg.append("text")
-                .attr("class", "segmentPath")
-                .attr("x", xAccessorScale(last))
-                .attr("y", yAccessorScale(last))
-                .attr(
-                    "transform",
-                    `rotate(${last.ANGLE_DEG}, ${xAccessorScale(last)}, ${yAccessorScale(last)})`,
-                )
-                .attr("text-anchor", "middle")
-                .attr("dominant-baseline", "central")
-                .text(getSymbol(last))
-        }
+        drawFSegments(groups, rangeI, svg, line, xAccessorScale, yAccessorScale)
     })
+}
+
+function drawSegments(lineageGroups, svg, line) {
+    const allFalse = globalThis.allFalse()
+    for (const segment of Object.values(lineageGroups)) {
+        if (segment.length === 0) continue
+        drawSegment(svg, segment, line, allFalse)
+    }
+}
+
+function drawFSegments(lineageGroups, rangeInt, svg, line, x, y) {
+    const allFalse = globalThis.allFalse()
+    for (const segment of Object.values(lineageGroups)) {
+        const fSegment = filterRange(segment, rangeInt)
+        if (fSegment.length === 0) continue
+
+        drawSegment(svg, fSegment, line, allFalse)
+
+        drawSegmentHead(svg, fSegment, line, x, y, allFalse)
+    }
+}
+
+function drawSegment(svg, segment, line, allFalse) {
+    const lineage = segment[0].origin
+    const status = globalThis.getLineage(lineage)
+    if (!status && !allFalse) return
+    svg.append("path")
+        .attr("class", `segmentPath ${lineage}`)
+        .attr("d", line(segment))
+        .attr("stroke", "steelblue")
+        .attr("stroke-width", 2)
+        .attr("opacity", 1)
+        .attr("original-opacity", 0)
+        .attr("all-false-opacity", 1)
+        .attr("fill", "none")
+}
+
+function drawSegmentHead(svg, segment, line, x, y, allFalse) {
+    const lineage = segment[0].origin
+    const status = globalThis.getLineage(lineage)
+    if (!status && !allFalse) return
+    const last = segment[segment.length - 1]
+    svg.append("text")
+        .attr("class", `segmentPath ${lineage}`)
+        .attr("x", x(last))
+        .attr("y", y(last))
+        .attr("transform", `rotate(${last.ANGLE_DEG}, ${x(last)}, ${y(last)})`)
+        .attr("text-anchor", "middle")
+        .attr("dominant-baseline", "central")
+        .attr("opacity", 1)
+        .attr("original-opacity", 0)
+        .attr("all-false-opacity", 1)
+        .text(getSymbol(last))
 }
 
 function filterRange(segment, rangeInt) {

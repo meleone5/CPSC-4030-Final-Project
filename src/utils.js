@@ -28,6 +28,7 @@ export function getCellLineages(dataset) {
             y: +entry.position_y_t,
             origin: entry.lineage,
             frame_t: +entry.frame_t,
+            track_id: +entry.track_id,
             status: entry.FUTURE_STATUS,
             ANGLE_DEG: +entry.ANGLE_DEG,
             DISPLACEMENT: +entry.DISPLACEMENT,

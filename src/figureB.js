@@ -45,7 +45,7 @@ export function figureB(dataset, dashboard) {
             (figureBDimensions.height / 4) * i + figureBDimensions.padding.top
         const yScale = d3
             .scaleLinear()
-            .domain(d3.extent(aggregateDisplacementByFrame, yAccessor))
+            .domain(getMinMaxDisplacement(cellLines, yAccessor))
             .range([bottom, top])
 
         const xAccessorScale = (d, i) => xScale(xAccessor(d, i))
@@ -56,6 +56,7 @@ export function figureB(dataset, dashboard) {
             .attr("width", "100%")
             .attr("height", figureBDimensions.height / 4)
             .attr("fill", `#7F7F7F${(i + 1) * 24}`)
+            .attr("opacity", 0)
 
         const line = d3.line().x(xAccessorScale).y(yAccessorScale)
 
@@ -64,6 +65,9 @@ export function figureB(dataset, dashboard) {
             .attr("d", line(aggregateDisplacementByFrame))
             .attr("stroke", getColorFromCellType(cellName))
             .attr("stroke-width", 2)
+            .attr("opacity", 1)
+            .attr("original-opacity", 1)
+            .attr("all-false-opacity", 1)
             .attr("fill", "none")
         //.on("mouseover", function () {
         //    d3.select(this).attr("stroke", "black")
@@ -76,11 +80,11 @@ export function figureB(dataset, dashboard) {
             const displacement = getDisplacementByFrame(groupByFrame(data))
 
             svg.append("path")
-                .attr("class", `${cellName}-${lineName}`)
+                .attr("class", `${cellName}-${lineName} ${cellName}-AVG`)
                 .attr("d", line(displacement))
                 .attr("stroke", getColorFromCellType(cellName))
                 .attr("stroke-width", 2)
-                .attr("stroke-opacity", 1 / Object.keys(cellLines).length)
+                .attr("opacity", 1 / Object.keys(cellLines).length)
                 .attr("original-opacity", 1 / Object.keys(cellLines).length)
                 .attr("all-false-opacity", 1 / Object.keys(cellLines).length)
                 .attr("fill", "none")
@@ -139,7 +143,26 @@ export function figureB(dataset, dashboard) {
             if (brush === callingBrush) return
             brush.move(brushGroup, null)
         })
-
+        globalThis.setLineageMethods.push(function () {
+            const allFalse = globalThis.lineageTypeAllFalse(cellName)
+            if (!allFalse) return
+            d3.selectAll(`.${cellName}-AVG`).attr("opacity", function () {
+                return d3.select(this).attr("original-opacity")
+            })
+        })
         i++
     }
+}
+
+function getMinMaxDisplacement(cellLines, yAccessor) {
+    let min = Infinity
+    let max = -Infinity
+    for (const [, data] of Object.entries(cellLines)) {
+        const displacements = getDisplacementByFrame(groupByFrame(data))
+        const thisMin = d3.min(displacements, yAccessor)
+        const thisMax = d3.max(displacements, yAccessor)
+        if (thisMin < min) min = thisMin
+        if (thisMax > max) max = thisMax
+    }
+    return [min, max]
 }

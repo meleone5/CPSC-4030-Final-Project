@@ -42,7 +42,7 @@ export function figureA(dataset, dashboard) {
                 .attr("d", line(groupByFrame(data)))
                 .attr("stroke", getColorFromCellType(cellName))
                 .attr("stroke-width", 2)
-                .attr("stroke-opacity", 1)
+                .attr("opacity", 1)
                 .attr("original-opacity", 0)
                 .attr("all-false-opacity", 1)
                 .attr("fill", "none")
