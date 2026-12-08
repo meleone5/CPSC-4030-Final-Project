@@ -16,10 +16,24 @@ dimensions = {
     bottom: dimensions.height - dimensions.padding.bottom,
 }
 
+export let summaryDimensions = {
+    width: (dimensions.width * 3) / 4,
+    height: (dimensions.height * 3) / 8,
+    padding: { ...dimensions.padding, left: 111 },
+}
+summaryDimensions = {
+    ...summaryDimensions,
+    top: summaryDimensions.padding.top,
+    left: summaryDimensions.padding.left,
+    right: summaryDimensions.width - summaryDimensions.padding.right,
+    bottom: summaryDimensions.height - summaryDimensions.padding.bottom,
+}
+
 export let figureADimensions = {
     width: (dimensions.width * 3) / 4,
     height: dimensions.height / 3,
     padding: { ...dimensions.padding },
+    y: summaryDimensions.height,
 }
 figureADimensions = {
     ...figureADimensions,
@@ -33,7 +47,7 @@ export let figureBDimensions = {
     width: (dimensions.width * 3) / 4,
     height: (dimensions.height * 7) / 24,
     padding: { ...dimensions.padding, top: 5, bottom: 20 },
-    y: figureADimensions.height,
+    y: figureADimensions.y + figureADimensions.height,
 }
 figureBDimensions = {
     ...figureBDimensions,

@@ -7,6 +7,7 @@ import { figureD } from "./figureD.js"
 import { figureF } from "./figureF.js"
 import { figureE } from "./figureE.js"
 import { loadData } from "./loadData.js"
+import { summary } from "./summary.js"
 
 globalThis.updateFrameRangeMethods = []
 globalThis.updateFrameRange = (range, callingBrush) => {
@@ -20,6 +21,18 @@ globalThis.clearFrameRange = (callingBrush) => {
     for (const method of globalThis.clearFrameRangeMethods) {
         method(callingBrush)
     }
+}
+
+const lineageStatus = new Map()
+globalThis.setLineageMethods = []
+globalThis.setLineage = (lineage, status) => {
+    lineageStatus.set(lineage, status)
+    for (const method of globalThis.setLineageMethods) {
+        method(lineage, status)
+    }
+}
+globalThis.getLineage = (lineage) => {
+    return lineageStatus.get(lineage)
 }
 
 const dashboard = d3
@@ -36,6 +49,7 @@ loadData().then((dataset) => {
     figureB(dataset, dashboard)
     //figureC(dataset.MCF10A["102"], dashboard)
     figureD(dataset.MCF10A["102"], dashboard)
-    figureE(dataset.MCF10A["102"], dashboard)
+    //figureE(dataset.MCF10A["102"], dashboard)
     figureF(dataset.MCF10A["102"], dashboard)
+    summary(dataset.summary, dashboard)
 })

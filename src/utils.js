@@ -78,3 +78,20 @@ function getLineageFate(dataset, lineageGroups, i) {
         return "present_at_end"
     }
 }
+
+export function getColorFromCellType(type) {
+    switch (type) {
+        case "HEK293T":
+            return "red"
+        case "MCF10A":
+            return "steelblue"
+        case "MDA_MB_231":
+        case "MDA-MB-231":
+            return "lime"
+        case "U87":
+            return "purple"
+        default:
+            console.warn(type)
+            return "black"
+    }
+}

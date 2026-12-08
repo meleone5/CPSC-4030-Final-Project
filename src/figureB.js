@@ -3,27 +3,16 @@
 // ================
 
 import { figureBDimensions } from "./dimensions.js"
-import { getDisplacementByFrame, groupByFrame } from "./utils.js"
+import {
+    getColorFromCellType,
+    getDisplacementByFrame,
+    groupByFrame,
+} from "./utils.js"
 import { d3, debugBox, debugColor } from "./debug.js"
 
 export function figureB(dataset, dashboard) {
     const xAccessor = (d, i) => i + 1
     const yAccessor = (d) => +d.DISPLACEMENT
-    const colorAccessor = (name) => {
-        switch (name) {
-            case "HEK293T":
-                return "red"
-            case "MCF10A":
-                return "steelblue"
-            case "MDA_MB_231":
-                return "lime"
-            case "U87":
-                return "purple"
-            default:
-                console.warn(name)
-                return "black"
-        }
-    }
 
     const svg = dashboard
         .append("svg")
@@ -72,7 +61,7 @@ export function figureB(dataset, dashboard) {
 
         svg.append("path")
             .attr("d", line(aggregateDisplacementByFrame))
-            .attr("stroke", colorAccessor(cellName))
+            .attr("stroke", getColorFromCellType(cellName))
             .attr("stroke-width", 2)
             .attr("fill", "none")
         //.on("mouseover", function () {
@@ -87,7 +76,7 @@ export function figureB(dataset, dashboard) {
 
             svg.append("path")
                 .attr("d", line(displacement))
-                .attr("stroke", colorAccessor(cellName))
+                .attr("stroke", getColorFromCellType(cellName))
                 .attr("stroke-width", 2)
                 .attr("stroke-opacity", 1 / Object.keys(cellLines).length)
                 .attr("fill", "none")

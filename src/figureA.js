@@ -29,6 +29,7 @@ export function figureA(dataset, dashboard) {
         .append("svg")
         .attr("width", figureADimensions.width)
         .attr("height", figureADimensions.height)
+        .attr("y", figureADimensions.y)
 
     debugColor(svg, "#DDDDDD")
     debugBox(dashboard, figureADimensions)
@@ -41,16 +42,16 @@ export function figureA(dataset, dashboard) {
         .attr("stroke-width", 2)
         .attr("fill", "none")
 
-    const entries = Object.entries(dataset)
-    for (let i = 0; i < entries.length; i++) {
-        const setByFrame = groupByFrame(entries[i][1])
-
-        svg.append("path")
-            .attr("d", line(setByFrame))
-            .attr("stroke", "steelblue")
-            .attr("stroke-width", 2)
-            .attr("fill", "none")
-    }
+    //const entries = Object.entries(dataset)
+    //for (let i = 0; i < entries.length; i++) {
+    //    const setByFrame = groupByFrame(entries[i][1])
+    //
+    //    svg.append("path")
+    //        .attr("d", line(setByFrame))
+    //        .attr("stroke", "steelblue")
+    //        .attr("stroke-width", 2)
+    //        .attr("fill", "none")
+    //}
 
     const xAxisGen = d3.axisBottom(xScale)
     svg.append("g")
