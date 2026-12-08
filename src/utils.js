@@ -26,6 +26,7 @@ export function getCellLineages(dataset) {
         lineages.set(+entry.cell_id, {
             x: +entry.position_x_t,
             y: +entry.position_y_t,
+            origin: entry.lineage,
             frame_t: +entry.frame_t,
             status: entry.FUTURE_STATUS,
             ANGLE_DEG: +entry.ANGLE_DEG,
@@ -88,7 +89,7 @@ export function getColorFromCellType(type) {
         case "MDA-MB-231":
             return "lime"
         case "U87":
-            return "purple"
+            return "yellow"
         default:
             console.warn(type)
             return "black"
@@ -96,6 +97,5 @@ export function getColorFromCellType(type) {
 }
 
 export function getCellType(lineageName) {
-    console.log(lineageName.substring(0, lineageName.lastIndexOf("-")))
     return lineageName.substring(0, lineageName.lastIndexOf("-"))
 }

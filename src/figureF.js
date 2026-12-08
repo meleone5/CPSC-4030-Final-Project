@@ -7,21 +7,19 @@ import { d3, debugBox, debugColor } from "./debug.js"
 import { getCellLineages } from "./utils.js"
 
 export function figureF(dataset, dashboard) {
-    const lineages = getCellLineages(
-        dataset.filter((d) => +d.track_id === 1592),
-    )
+    const lineages = getCellLineages(dataset.MCF10A.FLD_102)
 
     const xAccessor = (d) => d.x
     const yAccessor = (d) => d.y
 
     const xScale = d3
         .scaleLinear()
-        .domain([0, d3.max(lineages, xAccessor)])
+        .domain([0, 1226.5])
         .range([figureFDimensions.left, figureFDimensions.right])
 
     const yScale = d3
         .scaleLinear()
-        .domain([0, d3.max(lineages, yAccessor)])
+        .domain([0, 903.5])
         .range([figureFDimensions.top, figureFDimensions.bottom])
 
     const xAccessorScale = (d) => xScale(xAccessor(d))

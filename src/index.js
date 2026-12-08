@@ -8,6 +8,7 @@ import { figureF } from "./figureF.js"
 import { figureE } from "./figureE.js"
 import { loadData } from "./loadData.js"
 import { summary } from "./summary.js"
+import { getCellType } from "./utils.js"
 
 globalThis.updateFrameRangeMethods = []
 globalThis.updateFrameRange = (range, callingBrush) => {
@@ -24,11 +25,48 @@ globalThis.clearFrameRange = (callingBrush) => {
 }
 
 const lineageStatus = new Map()
-globalThis.setLineageMethods = []
+const typeStatus = new Map()
 globalThis.setLineage = (lineage, status) => {
+    const cellType = getCellType(lineage)
+
     lineageStatus.set(lineage, status)
-    for (const method of globalThis.setLineageMethods) {
-        method(lineage, status)
+
+    if (typeStatus.has(cellType)) {
+        typeStatus.set(cellType, {
+            ...typeStatus.get(cellType),
+            [lineage]: status,
+        })
+    } else {
+        typeStatus.set(cellType, { [lineage]: status })
+    }
+
+    d3.selectAll(`.${cellType}-AVG`).attr(
+        "stroke-opacity",
+        cellTypeAllFalse(cellType) ? 1 : 0,
+    )
+
+    let allFalse = true
+    for (const [lineage, status] of lineageStatus) {
+        allFalse = allFalse && !status
+        d3.selectAll(`.${lineage}`).attr("stroke-opacity", function () {
+            return status ? 1 : d3.select(this).attr("original-opacity")
+        })
+    }
+
+    if (allFalse) {
+        for (const [lineage] of lineageStatus) {
+            d3.selectAll(`.${lineage}`).attr("stroke-opacity", function () {
+                return d3.select(this).attr("all-false-opacity")
+            })
+        }
+    }
+
+    function cellTypeAllFalse(cellType) {
+        let allFalse = true
+        for (const status of Object.values(typeStatus.get(cellType))) {
+            allFalse = allFalse && !status
+        }
+        return allFalse
     }
 }
 globalThis.getLineage = (lineage) => {
@@ -45,11 +83,11 @@ debugBox(dashboard, dimensions)
 
 loadData().then((dataset) => {
     d3.select("#loading").remove()
-    figureA(dataset.MCF10A, dashboard)
+    figureA(dataset, dashboard)
     figureB(dataset, dashboard)
     //figureC(dataset.MCF10A["102"], dashboard)
     figureD(dataset.MCF10A.FLD_102, dashboard)
     //figureE(dataset.MCF10A["102"], dashboard)
-    figureF(dataset.MCF10A.FLD_102, dashboard)
+    figureF(dataset, dashboard)
     summary(dataset.summary, dashboard)
 })

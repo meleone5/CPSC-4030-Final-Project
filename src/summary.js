@@ -144,11 +144,4 @@ export function summary(dataset, dashboard) {
         bars.transition().attr("y", yAccessorScale)
         text.transition().attr("y", yAccessorScale)
     })
-
-    globalThis.setLineageMethods.push(function (lineage, status) {
-        d3.selectAll(`.${getCellType(lineage)}-AVG`).attr("stroke-opacity", 0)
-        d3.selectAll(`.${lineage}`).attr("stroke-opacity", function () {
-            return status ? 1 : d3.select(this).attr("original-opacity")
-        })
-    })
 }

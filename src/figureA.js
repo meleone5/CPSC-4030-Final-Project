@@ -3,23 +3,21 @@
 // ================
 
 import { figureADimensions } from "./dimensions.js"
-import { groupByFrame } from "./utils.js"
+import { getColorFromCellType, groupByFrame } from "./utils.js"
 import { d3, debugBox, debugColor } from "./debug.js"
 
 export function figureA(dataset, dashboard) {
-    const datasetByFrame = groupByFrame(dataset.FLD_102)
-
     const xAccessor = (d, i) => i + 1
     const yAccessor = (d) => d.length
 
     const xScale = d3
         .scaleLinear()
-        .domain([0, d3.max(datasetByFrame, xAccessor)])
+        .domain([0, 384])
         .range([figureADimensions.left, figureADimensions.right])
 
     const yScale = d3
         .scaleLinear()
-        .domain([0, d3.max(datasetByFrame, yAccessor)])
+        .domain([0, 187])
         .range([figureADimensions.bottom, figureADimensions.top])
 
     const xAccessorScale = (d, i) => xScale(xAccessor(d, i))
@@ -36,22 +34,20 @@ export function figureA(dataset, dashboard) {
 
     const line = d3.line().x(xAccessorScale).y(yAccessorScale)
 
-    svg.append("path")
-        .attr("d", line(datasetByFrame))
-        .attr("stroke", "steelblue")
-        .attr("stroke-width", 2)
-        .attr("fill", "none")
-
-    //const entries = Object.entries(dataset)
-    //for (let i = 0; i < entries.length; i++) {
-    //    const setByFrame = groupByFrame(entries[i][1])
-    //
-    //    svg.append("path")
-    //        .attr("d", line(setByFrame))
-    //        .attr("stroke", "steelblue")
-    //        .attr("stroke-width", 2)
-    //        .attr("fill", "none")
-    //}
+    for (const [cellName, cellLines] of Object.entries(dataset)) {
+        if (cellName === "summary") continue
+        for (const [lineName, data] of Object.entries(cellLines)) {
+            svg.append("path")
+                .attr("class", `${cellName}-${lineName}`)
+                .attr("d", line(groupByFrame(data)))
+                .attr("stroke", getColorFromCellType(cellName))
+                .attr("stroke-width", 2)
+                .attr("stroke-opacity", 1)
+                .attr("original-opacity", 0)
+                .attr("all-false-opacity", 1)
+                .attr("fill", "none")
+        }
+    }
 
     const xAxisGen = d3.axisBottom(xScale)
     svg.append("g")
