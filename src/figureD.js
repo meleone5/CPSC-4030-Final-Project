@@ -20,6 +20,15 @@ export function figureD(dataset, dashboard) {
         }
     }
 
+    for (const key of Object.keys(lineageGroups)){
+        lineageGroups[key] = lineageGroups[key].filter(
+            d => Number.isFinite(d.DISPLACEMENT)
+        )
+        if (lineageGroups[key].length === 0){
+            delete lineageGroups[key]
+        }
+    }
+
     const xAccessor = (d) => d.DISPLACEMENT
 
     const xScale = d3
@@ -35,9 +44,17 @@ export function figureD(dataset, dashboard) {
 
     const svg = dashboard
         .append("svg")
+        .attr("id", "figureD")
         .attr("width", figureDDimensions.width)
         .attr("height", figureDDimensions.height)
         .attr("x", figureDDimensions.x)
+
+    svg.append("text")
+        .attr("x", 10)
+        .attr("y", 18)
+        .attr("font-size", 13)
+        .attr("font-weight","bold")
+        .text(`Displacement: ${dataset[0].lineage}`)
 
     debugColor(svg, "#CCCCCC")
     debugBox(svg, figureDDimensions)
@@ -64,8 +81,8 @@ export function figureD(dataset, dashboard) {
         boxAndW.push(entry)
     })
 
-    const debugPlotBounds = (i) =>
-        `#${(i * 20 + 100).toString(16)}${(i * 20 + 100).toString(16)}${(i * 20 + 100).toString(16)}`
+    //const debugPlotBounds = (i) =>
+        //`#${(i * 20 + 100).toString(16)}${(i * 20 + 100).toString(16)}${(i * 20 + 100).toString(16)}`
 
     const boxes = svg.append("g").selectAll("rect").data(boxAndW).enter()
     boxes
@@ -74,7 +91,7 @@ export function figureD(dataset, dashboard) {
         .attr("height", yScale.bandwidth())
         .attr("x", figureDDimensions.left)
         .attr("y", (d) => yScale(d.id))
-        .attr("fill", (d, i) => debugPlotBounds(i))
+        .attr("fill", (d, i) => i % 2 === 0? "#f1f5f9" : "white")
     drawBoxPlot(boxes, xScale, yScale)
 
     const xAxisGen = d3.axisBottom(xScale)

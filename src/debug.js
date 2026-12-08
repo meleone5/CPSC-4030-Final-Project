@@ -1,6 +1,6 @@
 export const d3 = window.d3
 
-const enableDebugColor = true
+const enableDebugColor = false
 export function debugColor(svg, color) {
     if (!enableDebugColor) return
     svg.append("rect")

@@ -7,7 +7,7 @@ import { d3, debugBox, debugColor } from "./debug.js"
 import { getCellLineages } from "./utils.js"
 
 export function figureF(dataset, dashboard) {
-    const lineages = getCellLineages(dataset.MCF10A.FLD_102)
+    const lineages = getCellLineages(dataset)
 
     const xAccessor = (d) => d.x
     const yAccessor = (d) => d.y
@@ -27,10 +27,18 @@ export function figureF(dataset, dashboard) {
 
     const svg = dashboard
         .append("svg")
+        .attr("id", "figureF")
         .attr("width", figureFDimensions.width)
         .attr("height", figureFDimensions.height)
         .attr("x", figureFDimensions.x)
         .attr("y", figureFDimensions.y)
+
+    svg.append("text")
+        .attr("x", 10)
+        .attr("y", 18)
+        .attr("font-size", 13)
+        .attr("font-weight","bold")
+        .text(`Spatial Trajectories: ${dataset[0].lineage}`)
 
     debugColor(svg, "#DDDDDD")
     debugBox(svg, figureFDimensions)
@@ -57,10 +65,11 @@ export function figureF(dataset, dashboard) {
         .call(yAxisGen)
         .style("transform", `translateX(${figureFDimensions.left}px)`)
 
-    globalThis.updateFrameRangeMethods.push(function (range) {
+    //globalThis.updateFrameRangeMethods.push(function (range) {
+    function updatePaths(range){    
         svg.selectAll(".segmentPath").remove()
 
-        if (range[0] === range[1]) {
+        if (!range) {
             for (const segment of Object.values(lineageGroups)) {
                 svg.append("path")
                     .attr("class", "segmentPath")
@@ -98,6 +107,11 @@ export function figureF(dataset, dashboard) {
                 .attr("dominant-baseline", "central")
                 .text(getSymbol(last))
         }
+    }
+
+    globalThis.updateFrameRangeMethods.push(updatePaths)
+    globalThis.clearFrameRangeMethods.push(() => {
+        updatePaths(null)
     })
 }
 

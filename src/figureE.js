@@ -104,7 +104,7 @@ export function figureE(dataset, dashboard) {
             [figureEDimensions.left, figureEDimensions.bottom],
             [figureEDimensions.right, figureEDimensions.height],
         ])
-        .on("brush start", ({ selection, sourceEvent }) => {
+        .on("start brush end", ({ selection, sourceEvent }) => {
             if (!sourceEvent) return
             if (!selection) {
                 globalThis.clearFrameRange(brush)
@@ -127,6 +127,7 @@ export function figureE(dataset, dashboard) {
             .attr("width", xScale(range[1]) - xScale(range[0]))
     })
     globalThis.clearFrameRangeMethods.push(function (callingBrush) {
+        selected.attr("width", 0)
         if (brush === callingBrush) return
         brush.move(brushGroup, null)
     })

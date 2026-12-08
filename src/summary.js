@@ -2,7 +2,7 @@ import { summaryDimensions } from "./dimensions.js"
 import { d3, debugBox, debugColor } from "./debug.js"
 import { getCellType, getColorFromCellType } from "./utils.js"
 
-export function summary(dataset, dashboard) {
+export function summary(dataset, dashboard, updateDetails) {
     const xAccessor = (d) => +d.all_cells
     const yAccessor = (d) => `${d.cell_line}-${d.fld}`
     const colorAccessor = (d) => getColorFromCellType(d.cell_line)
@@ -88,7 +88,15 @@ export function summary(dataset, dashboard) {
                 globalThis.setLineage(yAccessor(d), true)
                 d3.select(this).attr("stroke-width", 2)
             }
+            updateDetails(d.cell_line,d.fld)
         })
+    bars.append("title")
+        .text(d =>
+            `${d.cell_line} - ${d.fld}
+    Observations: ${d.all_cells}
+    Tracks: ${d.tracks}
+    Divisions: ${d.divisions}`
+    )
 
     const text = svg
         .append("g")

@@ -85,9 +85,23 @@ loadData().then((dataset) => {
     d3.select("#loading").remove()
     figureA(dataset, dashboard)
     figureB(dataset, dashboard)
+    const updateCount = globalThis.updateFrameRangeMethods.length
+    const clearCount = globalThis.clearFrameRangeMethods.length
     //figureC(dataset.MCF10A["102"], dashboard)
-    figureD(dataset.MCF10A.FLD_102, dashboard)
+    //figureD(dataset.MCF10A.FLD_102, dashboard)
     //figureE(dataset.MCF10A["102"], dashboard)
-    figureF(dataset, dashboard)
-    summary(dataset.summary, dashboard)
+   // figureF(dataset, dashboard)
+   function updateDetails (cellType, fld){
+    globalThis.clearFrameRange()
+    d3.select("#figureD").remove()
+    d3.select("#figureF").remove()
+    globalThis.updateFrameRangeMethods.length = updateCount
+    globalThis.clearFrameRangeMethods.length = clearCount
+    const selectedData = dataset[cellType][fld]
+    figureD(selectedData, dashboard)
+    figureF(selectedData, dashboard)
+}
+updateDetails("MCF10A", "FLD_102")
+summary(dataset.summary, dashboard, updateDetails)
 })
+

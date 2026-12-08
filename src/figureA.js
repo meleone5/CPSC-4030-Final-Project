@@ -7,7 +7,7 @@ import { getColorFromCellType, groupByFrame } from "./utils.js"
 import { d3, debugBox, debugColor } from "./debug.js"
 
 export function figureA(dataset, dashboard) {
-    const xAccessor = (d, i) => i + 1
+    const xAccessor = (d, i) => i
     const yAccessor = (d) => d.length
 
     const xScale = d3
@@ -28,6 +28,13 @@ export function figureA(dataset, dashboard) {
         .attr("width", figureADimensions.width)
         .attr("height", figureADimensions.height)
         .attr("y", figureADimensions.y)
+
+    svg.append("text")
+        .attr("x", 10)
+        .attr("y", 18)
+        .attr("font-size", 13)
+        .attr("font-weight","bold")
+        .text("Cell Population Over Time")
 
     debugColor(svg, "#DDDDDD")
     debugBox(dashboard, figureADimensions)
@@ -73,9 +80,10 @@ export function figureA(dataset, dashboard) {
             [figureADimensions.left, figureADimensions.bottom],
             [figureADimensions.right, figureADimensions.height],
         ])
-        .on("brush start", ({ selection, sourceEvent }) => {
+        .on("start brush end", ({ selection, sourceEvent }) => {
             if (!sourceEvent) return
             if (!selection) {
+                selected.attr("width", 0)
                 globalThis.clearFrameRange(brush)
                 return
             }
@@ -96,6 +104,7 @@ export function figureA(dataset, dashboard) {
             .attr("width", xScale(range[1]) - xScale(range[0]))
     })
     globalThis.clearFrameRangeMethods.push(function (callingBrush) {
+        selected.attr("width", 0)
         if (brush === callingBrush) return
         brush.move(brushGroup, null)
     })

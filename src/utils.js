@@ -1,6 +1,14 @@
 export function groupByFrame(dataset) {
-    return Object.values(Object.groupBy(dataset, (d) => +d.frame_t))
-}
+    const frames = Object.groupBy(dataset, d => +d.frame_t)
+    const lastFrame = Math.max(
+        ...Object.keys(frames).map(Number)
+    )
+    return Array.from(
+        {length:lastFrame + 1 },
+        (_, i) => frames[i] || [] //fix
+    )
+    }
+    //return Object.values(Object.groupBy(dataset, (d) => +d.frame_t))
 
 export function getDisplacementByFrame(datasetByFrame) {
     const displacementByFrame = []
@@ -8,13 +16,15 @@ export function getDisplacementByFrame(datasetByFrame) {
         let num = 0
         let skips = 0
         for (const entry of datasetByFrame[i]) {
-            if (entry.DISPLACEMENT === "") {
+            if (entry.DISPLACEMENT === "" || !Number.isFinite(+entry.DISPLACEMENT)) {
                 skips++
                 continue
             }
             num += +entry.DISPLACEMENT
         }
-        num /= datasetByFrame[i].length - skips
+        const count = datasetByFrame[i].length - skips
+        num = count > 0 ? num / count: NaN
+        //num /= datasetByFrame[i].length - skips
         displacementByFrame.push({ DISPLACEMENT: num })
     }
     return displacementByFrame
@@ -30,7 +40,9 @@ export function getCellLineages(dataset) {
             frame_t: +entry.frame_t,
             status: entry.FUTURE_STATUS,
             ANGLE_DEG: +entry.ANGLE_DEG,
-            DISPLACEMENT: +entry.DISPLACEMENT,
+            DISPLACEMENT: entry.DISPLACEMENT === ""
+            ? NaN
+            : +entry.DISPLACEMENT,
             lineage: getLineageId(lineages, entry),
         })
     }
@@ -65,7 +77,7 @@ export function constructLineageInformation(dataset) {
             fate: getLineageFate(dataset, lineageGroups, i),
             length: lineageGroups[i].length,
             lineage: lineageGroups[i],
-            displacement: lineageSteps[i].displacement,
+            displacement: lineageSteps[i].Displacement,
         })
     }
     return lineageInformation
@@ -73,7 +85,7 @@ export function constructLineageInformation(dataset) {
 
 function getLineageFate(dataset, lineageGroups, i) {
     const group = lineageGroups[i]
-    if (group[group.length - 1].frame_t !== groupByFrame(dataset).length) {
+    if (group[group.length - 1].frame_t !== +dataset[dataset.length - 1].frame_t) {
         return group[group.length - 1].status
     } else {
         return "present_at_end"

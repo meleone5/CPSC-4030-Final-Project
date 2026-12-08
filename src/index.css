@@ -5,6 +5,15 @@ body {
     height: 100vh;
     overflow: hidden;
 }
+body{
+    font-family: Arial, sans-serif;
+    background-color: white;
+}
+select{
+    padding: 4px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
 
 #loading {
     position: absolute;
