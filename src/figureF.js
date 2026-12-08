@@ -40,10 +40,12 @@ export function figureF(dataset, dashboard) {
         for (const [lineName, data] of Object.entries(cellLines)) {
             const lineages = getCellLineages(data)
             const groups = Object.groupBy(lineages, (d) => d.lineage)
-            drawSegments(groups, svg, line, `${cellName}-${lineName}`)
+            //drawSegments(groups, svg, line, `${cellName}-${lineName}`)
 
             const updateGraph = function (range) {
                 svg.selectAll(`.${cellName}-${lineName}`).remove()
+
+                if (!globalThis.getLineage(`${cellName}-${lineName}`)) return
 
                 if (range[0] === range[1]) {
                     drawSegments(groups, svg, line, `${cellName}-${lineName}`)
@@ -84,28 +86,33 @@ export function figureF(dataset, dashboard) {
 
 function drawSegments(lineageGroups, svg, line, lineName) {
     const allFalse = globalThis.allFalse()
+    let i = 0
     for (const segment of Object.values(lineageGroups)) {
         if (segment.length === 0) continue
-        drawSegment(svg, segment, line, lineName, allFalse)
+        drawSegment(svg, segment, line, lineName, i, allFalse)
+        i++
     }
 }
 
 function drawFSegments(lineageGroups, rangeInt, svg, line, lineName, x, y) {
     const allFalse = globalThis.allFalse()
+    let i = -1
     for (const segment of Object.values(lineageGroups)) {
+        i++
         const fSegment = filterRange(segment, rangeInt)
         if (fSegment.length === 0) continue
 
-        drawSegment(svg, fSegment, line, lineName, allFalse)
+        drawSegment(svg, fSegment, line, lineName, i, allFalse)
 
-        drawSegmentHead(svg, fSegment, line, lineName, x, y, allFalse)
+        drawSegmentHead(svg, fSegment, line, lineName, i, x, y, allFalse)
     }
 }
 
-function drawSegment(svg, segment, line, lineName, allFalse) {
+function drawSegment(svg, segment, line, lineName, i, allFalse) {
     const status = globalThis.getLineage(lineName) || allFalse
     if (!status) return
     svg.append("path")
+        .attr("id", `${lineName}-${i}`)
         .attr("class", `${lineName}`)
         .attr("d", line(segment))
         .attr("stroke", getColorFromCellType(getCellType(lineName)))
@@ -116,7 +123,7 @@ function drawSegment(svg, segment, line, lineName, allFalse) {
         .attr("fill", "none")
 }
 
-function drawSegmentHead(svg, segment, line, lineName, x, y, allFalse) {
+function drawSegmentHead(svg, segment, line, lineName, i, x, y, allFalse) {
     const status = globalThis.getLineage(lineName) || allFalse
     if (!status) return
     const last = segment[segment.length - 1]

@@ -26,6 +26,8 @@ export function summary(dataset, dashboard) {
         globalThis.setLineage(lineage, false)
     }
 
+    globalThis.updateFrameRange([0, 0], null)
+
     const svg = dashboard
         .append("svg")
         .attr("width", summaryDimensions.width)
@@ -73,20 +75,52 @@ export function summary(dataset, dashboard) {
         .attr("stroke-width", 0)
         .style("cursor", "pointer")
         .on("mouseover", function (_, d) {
-            if (!globalThis.getLineage(yAccessor(d)))
-                d3.select(this).attr("stroke-width", 2)
+            if (!globalThis.getLineage(yAccessor(d))) {
+                const selected = d3.select(this).attr("selected-on") === "true"
+
+                globalThis.setLineage(yAccessor(d), true)
+
+                d3.select(this)
+                    .attr("stroke-width", 2)
+                    .attr("clear-on-out", !selected)
+
+                console.log("mouse-over")
+            }
         })
         .on("mouseout", function (_, d) {
-            if (!globalThis.getLineage(yAccessor(d)))
+            const clear = d3.select(this).attr("selected-on") === "true"
+
+            const active = globalThis.getLineage(yAccessor(d))
+
+            if (!active || (active && !clear)) {
+                globalThis.setLineage(yAccessor(d), false)
+
                 d3.select(this).attr("stroke-width", 0)
+
+                console.log("mouse-out")
+                console.log(active, clear)
+            }
         })
         .on("click", function (event, d) {
-            if (globalThis.getLineage(yAccessor(d))) {
+            const hover = d3.select(this).attr("clear-on-out") === "true"
+
+            if (globalThis.getLineage(yAccessor(d)) && !hover) {
                 globalThis.setLineage(yAccessor(d), false)
-                d3.select(this).attr("stroke-width", 0)
+
+                d3.select(this)
+                    .attr("stroke-width", 0)
+                    .attr("selected-on", false)
+
+                console.log("selected-off")
             } else {
                 globalThis.setLineage(yAccessor(d), true)
-                d3.select(this).attr("stroke-width", 2)
+
+                d3.select(this)
+                    .attr("stroke-width", 2)
+                    .attr("selected-on", true)
+                    .attr("clear-on-out", false)
+
+                console.log("selected-on")
             }
         })
 
