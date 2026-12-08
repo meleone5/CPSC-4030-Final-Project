@@ -1,12 +1,10 @@
 import { summaryDimensions } from "./dimensions.js"
 import { d3, debugBox, debugColor } from "./debug.js"
-import { getColorFromCellType } from "./utils.js"
+import { getCellType, getColorFromCellType } from "./utils.js"
 
 export function summary(dataset, dashboard) {
-    console.log(dataset)
-
     const xAccessor = (d) => +d.all_cells
-    const yAccessor = (d) => `${d.cell_line}:${d.fld}`
+    const yAccessor = (d) => `${d.cell_line}-${d.fld}`
     const colorAccessor = (d) => getColorFromCellType(d.cell_line)
 
     const xScale = d3
@@ -18,7 +16,7 @@ export function summary(dataset, dashboard) {
     const yScale = d3
         .scaleBand()
         .domain(lineages)
-        .range([summaryDimensions.bottom, summaryDimensions.top])
+        .range([summaryDimensions.top, summaryDimensions.bottom])
         .padding(0.2)
 
     const xAccessorScale = (d) => xScale(xAccessor(d))
@@ -36,28 +34,32 @@ export function summary(dataset, dashboard) {
     debugColor(svg, "#CCCCCC")
     debugBox(svg, summaryDimensions)
 
+    const width = 200
+    const sortOptions = [
+        "A-Z",
+        "Z-A",
+        "Cell Count (Descending)",
+        "Cell Count (Ascending)",
+    ]
     const dropdown = svg
         .append("foreignObject")
-        .attr("x", summaryDimensions.right - 100)
-        .attr("y", 10)
-        .attr("width", 100)
-        .attr("height", 100)
+        .attr("x", summaryDimensions.right - width)
+        .attr("y", 5)
+        .attr("width", width)
+        .attr("height", 50)
         .append("xhtml:select")
         .attr("id", "sort-lineage-dropdown")
 
     dropdown
         .selectAll("option")
-        .data(["Option A", "Option B", "Option C"])
+        .data(sortOptions)
         .enter()
         .append("option")
         .attr("value", (d) => d)
         .text((d) => d)
 
-    dropdown.on("change", (event) => {
-        console.log(event.target.value)
-    })
-
-    svg.append("g")
+    const bars = svg
+        .append("g")
         .selectAll("rect")
         .data(dataset)
         .enter()
@@ -69,6 +71,7 @@ export function summary(dataset, dashboard) {
         .attr("fill", colorAccessor)
         .attr("stroke", "black")
         .attr("stroke-width", 0)
+        .style("cursor", "pointer")
         .on("mouseover", function (_, d) {
             if (!globalThis.getLineage(yAccessor(d)))
                 d3.select(this).attr("stroke-width", 2)
@@ -78,7 +81,6 @@ export function summary(dataset, dashboard) {
                 d3.select(this).attr("stroke-width", 0)
         })
         .on("click", function (event, d) {
-            console.log(event)
             if (globalThis.getLineage(yAccessor(d))) {
                 globalThis.setLineage(yAccessor(d), false)
                 d3.select(this).attr("stroke-width", 0)
@@ -88,13 +90,65 @@ export function summary(dataset, dashboard) {
             }
         })
 
+    const text = svg
+        .append("g")
+        .selectAll("text")
+        .data(dataset)
+        .enter()
+        .append("text")
+        .attr("x", xAccessorScale)
+        .attr("y", yAccessorScale)
+        .attr("text-anchor", "end")
+        .attr("dominant-baseline", "hanging")
+        .attr("font-size", 10)
+        .attr("font-family", "sans-serif")
+        //.attr("font-weight", "bold")
+        .attr("pointer-events", "none")
+        .text(xAccessor)
+
     const xAxisGen = d3.axisBottom(xScale)
     svg.append("g")
         .call(xAxisGen)
         .style("transform", `translateY(${summaryDimensions.bottom}px)`)
 
     const yAxisGen = d3.axisLeft(yScale)
-    svg.append("g")
+    const yAxis = svg
+        .append("g")
         .call(yAxisGen)
         .style("transform", `translateX(${summaryDimensions.left}px)`)
+
+    dropdown.on("change", (event) => {
+        const collator = new Intl.Collator(undefined, {
+            numeric: true,
+            sensitivity: "base",
+        })
+        let newDomain = null
+        switch (event.target.value) {
+            case "A-Z":
+                newDomain = d3.sort(lineages, collator.compare)
+                break
+            case "Z-A":
+                newDomain = d3.sort(lineages, (a, b) => collator.compare(b, a))
+                break
+            case "Cell Count (Ascending)":
+                newDomain = d3.sort(dataset, xAccessor).map(yAccessor)
+                break
+            case "Cell Count (Descending)":
+                newDomain = d3
+                    .sort(dataset, (a, b) => xAccessor(b) - xAccessor(a))
+                    .map(yAccessor)
+                break
+        }
+        yScale.domain(newDomain)
+        yAxis.transition().call(yAxisGen)
+        bars.transition().attr("y", yAccessorScale)
+        text.transition().attr("y", yAccessorScale)
+    })
+
+    globalThis.setLineageMethods.push(function (lineage, status) {
+        d3.selectAll(`.${getCellType(lineage)}-AVG`).attr("stroke-opacity", 0)
+        d3.selectAll(`.${lineage}`).attr("stroke-opacity", function () {
+            return status ? 1 : d3.select(this).attr("original-opacity")
+        })
+    })
 }

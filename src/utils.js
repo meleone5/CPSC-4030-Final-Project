@@ -85,7 +85,6 @@ export function getColorFromCellType(type) {
             return "red"
         case "MCF10A":
             return "steelblue"
-        case "MDA_MB_231":
         case "MDA-MB-231":
             return "lime"
         case "U87":
@@ -94,4 +93,9 @@ export function getColorFromCellType(type) {
             console.warn(type)
             return "black"
     }
+}
+
+export function getCellType(lineageName) {
+    console.log(lineageName.substring(0, lineageName.lastIndexOf("-")))
+    return lineageName.substring(0, lineageName.lastIndexOf("-"))
 }

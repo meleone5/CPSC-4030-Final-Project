@@ -60,6 +60,7 @@ export function figureB(dataset, dashboard) {
         const line = d3.line().x(xAccessorScale).y(yAccessorScale)
 
         svg.append("path")
+            .attr("class", `${cellName}-AVG`)
             .attr("d", line(aggregateDisplacementByFrame))
             .attr("stroke", getColorFromCellType(cellName))
             .attr("stroke-width", 2)
@@ -71,14 +72,16 @@ export function figureB(dataset, dashboard) {
         //    d3.select(this).attr("stroke", "steelblue")
         //})
 
-        for (const [, data] of Object.entries(cellLines)) {
+        for (const [lineName, data] of Object.entries(cellLines)) {
             const displacement = getDisplacementByFrame(groupByFrame(data))
 
             svg.append("path")
+                .attr("class", `${cellName}-${lineName}`)
                 .attr("d", line(displacement))
                 .attr("stroke", getColorFromCellType(cellName))
                 .attr("stroke-width", 2)
                 .attr("stroke-opacity", 1 / Object.keys(cellLines).length)
+                .attr("original-opacity", 1 / Object.keys(cellLines).length)
                 .attr("fill", "none")
         }
 

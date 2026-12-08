@@ -7,7 +7,7 @@ import { groupByFrame } from "./utils.js"
 import { d3, debugBox, debugColor } from "./debug.js"
 
 export function figureA(dataset, dashboard) {
-    const datasetByFrame = groupByFrame(dataset["102"])
+    const datasetByFrame = groupByFrame(dataset.FLD_102)
 
     const xAccessor = (d, i) => i + 1
     const yAccessor = (d) => d.length
