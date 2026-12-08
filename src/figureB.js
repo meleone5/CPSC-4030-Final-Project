@@ -11,7 +11,7 @@ import {
 import { d3, debugBox, debugColor } from "./debug.js"
 
 export function figureB(dataset, dashboard) {
-    const xAccessor = (d, i) => i + 1
+    const xAccessor = (d) => +d.frame_t
     const yAccessor = (d) => +d.DISPLACEMENT
 
     const svg = dashboard
@@ -48,7 +48,7 @@ export function figureB(dataset, dashboard) {
             .domain(getMinMaxDisplacement(cellLines, yAccessor))
             .range([bottom, top])
 
-        const xAccessorScale = (d, i) => xScale(xAccessor(d, i))
+        const xAccessorScale = (d) => xScale(xAccessor(d))
         const yAccessorScale = (d) => yScale(yAccessor(d))
 
         svg.append("rect")
@@ -62,7 +62,6 @@ export function figureB(dataset, dashboard) {
 
         for (const [lineName, data] of Object.entries(cellLines)) {
             const displacement = getDisplacementByFrame(groupByFrame(data))
-
             svg.append("path")
                 .attr("class", `${cellName}-${lineName} ${cellName}-AVG`)
                 .attr("d", line(displacement))

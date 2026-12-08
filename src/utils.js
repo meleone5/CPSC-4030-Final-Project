@@ -4,18 +4,21 @@ export function groupByFrame(dataset) {
 
 export function getDisplacementByFrame(datasetByFrame) {
     const displacementByFrame = []
-    for (let i = 0; i < datasetByFrame.length; i++) {
+    for (const frame of datasetByFrame) {
         let num = 0
         let skips = 0
-        for (const entry of datasetByFrame[i]) {
+        let frame_t = null
+        for (const entry of frame) {
+            frame_t = +entry.frame_t
             if (entry.DISPLACEMENT === "") {
                 skips++
                 continue
             }
             num += +entry.DISPLACEMENT
         }
-        num /= datasetByFrame[i].length - skips
-        displacementByFrame.push({ DISPLACEMENT: num })
+        num /= frame.length - skips
+        if (isNaN(num)) num = 0
+        displacementByFrame.push({ DISPLACEMENT: num, frame_t: frame_t })
     }
     return displacementByFrame
 }

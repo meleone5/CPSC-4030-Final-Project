@@ -7,7 +7,10 @@ import { getColorFromCellType, groupByFrame } from "./utils.js"
 import { d3, debugBox, debugColor } from "./debug.js"
 
 export function figureA(dataset, dashboard) {
-    const xAccessor = (d, i) => i + 1
+    const xAccessor = (d) => {
+        if (d.length === 0) console.error("EMPTY")
+        return +d[0].frame_t
+    }
     const yAccessor = (d) => d.length
 
     const xScale = d3
@@ -20,7 +23,7 @@ export function figureA(dataset, dashboard) {
         .domain([0, 187])
         .range([figureADimensions.bottom, figureADimensions.top])
 
-    const xAccessorScale = (d, i) => xScale(xAccessor(d, i))
+    const xAccessorScale = (d) => xScale(xAccessor(d))
     const yAccessorScale = (d) => yScale(yAccessor(d))
 
     const svg = dashboard
@@ -43,7 +46,7 @@ export function figureA(dataset, dashboard) {
                 .attr("stroke", getColorFromCellType(cellName))
                 .attr("stroke-width", 2)
                 .attr("opacity", 1)
-                .attr("original-opacity", 0)
+                .attr("original-opacity", 0.1)
                 .attr("all-false-opacity", 1)
                 .attr("fill", "none")
         }

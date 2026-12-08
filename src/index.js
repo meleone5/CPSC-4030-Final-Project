@@ -10,8 +10,10 @@ import { loadData } from "./loadData.js"
 import { summary } from "./summary.js"
 import { getCellType } from "./utils.js"
 
+let storedRange = [-1, -1]
 globalThis.updateFrameRangeMethods = []
 globalThis.updateFrameRange = (range, callingBrush) => {
+    storedRange = range
     for (const method of globalThis.updateFrameRangeMethods) {
         method(range, callingBrush)
     }
@@ -63,7 +65,7 @@ globalThis.setLineage = (lineage, status) => {
     }
 
     for (const method of globalThis.setLineageMethods) {
-        method()
+        method(storedRange)
     }
 
     function cellTypeAllFalse(cellType) {

@@ -7,8 +7,6 @@ import { d3, debugBox, debugColor } from "./debug.js"
 import { getCellLineages, getCellType, getColorFromCellType } from "./utils.js"
 
 export function figureF(dataset, dashboard) {
-    const lineagesZZZ = getCellLineages(dataset.MCF10A.FLD_102)
-
     const xAccessor = (d) => d.x
     const yAccessor = (d) => d.y
 
@@ -44,7 +42,7 @@ export function figureF(dataset, dashboard) {
             const groups = Object.groupBy(lineages, (d) => d.lineage)
             drawSegments(groups, svg, line, `${cellName}-${lineName}`)
 
-            globalThis.updateFrameRangeMethods.push(function (range) {
+            const updateGraph = function (range) {
                 svg.selectAll(`.${cellName}-${lineName}`).remove()
 
                 if (range[0] === range[1]) {
@@ -63,6 +61,12 @@ export function figureF(dataset, dashboard) {
                     xAccessorScale,
                     yAccessorScale,
                 )
+            }
+
+            globalThis.updateFrameRangeMethods.push(updateGraph)
+            globalThis.setLineageMethods.push((range) => {
+                if (range[0] === -1) return
+                updateGraph(range)
             })
         }
     }
@@ -100,6 +104,7 @@ function drawFSegments(lineageGroups, rangeInt, svg, line, lineName, x, y) {
 
 function drawSegment(svg, segment, line, lineName, allFalse) {
     const status = globalThis.getLineage(lineName) || allFalse
+    if (!status) return
     svg.append("path")
         .attr("class", `${lineName}`)
         .attr("d", line(segment))
@@ -113,6 +118,7 @@ function drawSegment(svg, segment, line, lineName, allFalse) {
 
 function drawSegmentHead(svg, segment, line, lineName, x, y, allFalse) {
     const status = globalThis.getLineage(lineName) || allFalse
+    if (!status) return
     const last = segment[segment.length - 1]
     svg.append("text")
         .attr("class", `${lineName}`)
