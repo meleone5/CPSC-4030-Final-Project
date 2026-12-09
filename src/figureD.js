@@ -18,29 +18,164 @@ export function figureD(dataset, dashboard) {
     debugColor(svg, "#f1f5f9")
     debugBox(svg, figureDDimensions)
 
-    const width = 200
-    const sortOptions = [
-        "A-Z",
-        "Z-A",
-        "Cell Count (Descending)",
-        "Cell Count (Ascending)",
-    ]
     const dropdown = svg
         .append("foreignObject")
-        .attr("x", figureDDimensions.right - width)
+        .attr("x", figureDDimensions.left)
         .attr("y", 5)
-        .attr("width", width)
+        .attr("width", "100%")
         .attr("height", 50)
         .append("xhtml:select")
         .attr("id", "sort-lineage-dropdown")
 
-    dropdown
-        .selectAll("option")
-        .data(sortOptions)
-        .enter()
-        .append("option")
-        .attr("value", (d) => d)
-        .text((d) => d)
+    let tree = svg.append("svg")
+
+    dropdown.on("change", function (event) {
+        const split = event.target.value.split("|")
+        const lineageTrack = split[0].split(":")
+        const typeField = split[1].split(":")
+        const track_id = lineageTrack[0]
+        const lineage = lineageTrack[1]
+        const type = typeField[0]
+        const field = typeField[1]
+
+        if (track_id === "null") {
+            console.log("null caught")
+            globalThis.trackIdFilter = -1
+            return
+        }
+
+        globalThis.trackIdFilter = track_id
+
+        const lineageData = dataset[type][field].filter(
+            (d) => d.track_id === track_id,
+        )
+
+        const root = d3
+            .stratify()
+            .id((d) => d.cell_id)
+            .parentId((d) => (d.PARENT_ID === "-1" ? null : d.PARENT_ID))(
+            lineageData,
+        )
+
+        const treeLayout = d3
+            .tree()
+            .size([
+                figureDDimensions.height -
+                    figureDDimensions.padding.top -
+                    figureDDimensions.padding.bottom,
+                figureDDimensions.width -
+                    figureDDimensions.padding.left -
+                    figureDDimensions.padding.right,
+            ])
+        treeLayout(root)
+
+        tree.remove()
+
+        tree = svg
+            .append("svg")
+            .attr("x", figureDDimensions.left)
+            .attr("y", figureDDimensions.top)
+
+        // Links
+        tree.append("g")
+            .attr("fill", "none")
+            .attr("stroke", "#999")
+            .selectAll("path")
+            .data(root.links())
+            .join("path")
+            .attr(
+                "d",
+                d3
+                    .linkHorizontal()
+                    .x((d) => d.y)
+                    .y((d) => d.x),
+            )
+
+        // Nodes
+        const node = tree
+            .append("g")
+            .selectAll("g")
+            .data(root.descendants())
+            .join("g")
+            .attr("transform", (d) => `translate(${d.y},${d.x})`)
+
+        node.append("circle").attr("r", 2).attr("fill", "steelblue")
+        //.attr("fill", (d) => (d.children ? "#555" : "#999"))
+
+        node.append("text")
+            .attr("dy", 3.3)
+            .attr("font-size", 10)
+            .text((d) =>
+                d.data.FUTURE_STATUS === "no_future" &&
+                +d.data.frame_t !== xScale.domain()[1]
+                    ? "X"
+                    : null,
+            )
+            .attr("text-anchor", "middle")
+    })
+
+    const xScale = d3
+        .scaleLinear()
+        .domain([0, 384])
+        .range([figureDDimensions.left, figureDDimensions.right])
+
+    const yScale = d3
+        .scaleLinear()
+        .domain([0, 1])
+        .range([figureDDimensions.bottom, figureDDimensions.left])
+
+    const xAxisGen = d3.axisBottom(xScale)
+    svg.append("g")
+        .call(xAxisGen)
+        .style("transform", `translateY(${figureDDimensions.bottom}px)`)
+
+    const yAxisGen = d3.axisLeft(yScale).ticks(0)
+    svg.append("g")
+        .call(yAxisGen)
+        .style("transform", `translateX(${figureDDimensions.left}px)`)
+
+    const selected = svg
+        .append("rect")
+        .attr("x", 0)
+        .attr("y", figureDDimensions.top)
+        .attr("width", 0)
+        .attr("height", figureDDimensions.bottom - figureDDimensions.top)
+        .attr("fill", "#7777774D")
+
+    const brush = d3
+        .brushX()
+        .extent([
+            [figureDDimensions.left, figureDDimensions.bottom],
+            [figureDDimensions.right, figureDDimensions.height],
+        ])
+        .on("start brush end", ({ selection, sourceEvent }) => {
+            if (!sourceEvent) return
+            if (!selection) {
+                selected.attr("width", 0)
+                globalThis.clearFrameRange(brush)
+                return
+            }
+            const [x0, x1] = selection.map(xScale.invert)
+            globalThis.updateFrameRange([x0, x1], brush)
+            selected
+                .attr("x", xScale(x0))
+                .attr("width", xScale(x1) - xScale(x0))
+        })
+
+    const brushGroup = svg.append("g").attr("class", "brush").call(brush)
+
+    globalThis.updateFrameRangeMethods.push(function (range, callingBrush) {
+        if (brush === callingBrush) return
+        brush.move(brushGroup, [xScale(range[0]), xScale(range[1])])
+        selected
+            .attr("x", xScale(range[0]))
+            .attr("width", xScale(range[1]) - xScale(range[0]))
+    })
+    globalThis.clearFrameRangeMethods.push(function (callingBrush) {
+        selected.attr("width", 0)
+        if (brush === callingBrush) return
+        brush.move(brushGroup, null)
+    })
 
     globalThis.setLineageMethods.push(function (range, lineage, status) {
         const type = lineage.substring(0, lineage.lastIndexOf("-"))
@@ -48,9 +183,26 @@ export function figureD(dataset, dashboard) {
             lineage.lastIndexOf("-") + 1,
             lineage.length,
         )
+
         const lineages = getCellLineages(dataset[type][line])
-        const groups = Object.groupBy(lineages, (d) => d.lineage)
-        //console.log(Object.keys(groups))
+        dropdown.selectAll("option").remove()
+
+        const sorted = Object.entries(
+            Object.groupBy(lineages, (d) => +d.track_id),
+        ).sort((a, b) => b[1].length - a[1].length)
+
+        sorted.unshift(["null", { length: "null" }])
+
+        const name = (d) => `Track: ${d[0]}, Cell Count: ${d[1].length}`
+        const value = (d) => `${d[0]}:${d[1].length}|${type}:${line}`
+
+        dropdown
+            .selectAll("option")
+            .data(sorted)
+            .enter()
+            .append("option")
+            .attr("value", value)
+            .text(name)
     })
 }
 

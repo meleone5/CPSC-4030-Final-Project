@@ -47,8 +47,9 @@ export function figureA(dataset, dashboard) {
     for (const [cellName, cellLines] of Object.entries(dataset)) {
         if (cellName === "summary") continue
         for (const [lineName, data] of Object.entries(cellLines)) {
+            const lineage = `${cellName}-${lineName}`
             svg.append("path")
-                .attr("class", `${cellName}-${lineName}`)
+                .attr("class", lineage)
                 .attr("d", line(groupByFrame(data)))
                 .attr("stroke", getColorFromCellType(cellName))
                 .attr("stroke-width", 2)

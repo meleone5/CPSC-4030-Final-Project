@@ -1,6 +1,6 @@
 import { summaryDimensions } from "./dimensions.js"
 import { d3, debugBox, debugColor } from "./debug.js"
-import { getCellType, getColorFromCellType } from "./utils.js"
+import { getColorFromCellType } from "./utils.js"
 
 export function summary(dataset, dashboard) {
     const xAccessor = (d) => +d.all_cells

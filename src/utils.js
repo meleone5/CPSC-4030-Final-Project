@@ -37,6 +37,7 @@ export function getCellLineages(dataset) {
             status: entry.FUTURE_STATUS,
             ANGLE_DEG: +entry.ANGLE_DEG,
             DISPLACEMENT: +entry.DISPLACEMENT,
+            cell_lifecycle: entry.cell_lifecycle,
             lineage: getLineageId(lineages, entry),
         })
     }

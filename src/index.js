@@ -10,6 +10,8 @@ import { loadData } from "./loadData.js"
 import { summary } from "./summary.js"
 import { getCellType } from "./utils.js"
 
+globalThis.trackIdFilter = -1
+
 let storedRange = [-1, -1]
 globalThis.updateFrameRangeMethods = []
 globalThis.updateFrameRange = (range, callingBrush) => {
