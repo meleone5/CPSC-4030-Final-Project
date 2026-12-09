@@ -118,11 +118,22 @@ function drawFSegments(lineageGroups, rangeInt, svg, line, lineName, x, y) {
 function drawSegment(svg, segment, line, lineName, i, allFalse) {
     const status = globalThis.getLineage(lineName) || allFalse
     if (!status) return
+    let transparent = false
+    if (globalThis.trackIdFilter !== -1) {
+        transparent =
+            `lineage-${segment[0].track_id}` !==
+            `lineage-${globalThis.trackIdFilter}`
+    }
     svg.append("path")
         .attr("id", `${lineName}-${i}`)
         .attr("class", `${lineName} lineage-${segment[0].track_id}`)
         .attr("d", line(segment))
-        .attr("stroke", getColorFromCellType(getCellType(lineName)))
+        .attr(
+            "stroke",
+            transparent
+                ? "transparent"
+                : getColorFromCellType(getCellType(lineName)),
+        )
         .attr("stroke-width", 2)
         .attr("opacity", status ? 1 : 0)
         .attr("original-opacity", 0)
@@ -134,6 +145,12 @@ function drawSegmentHead(svg, segment, line, lineName, i, x, y, allFalse) {
     const status = globalThis.getLineage(lineName) || allFalse
     if (!status) return
     const last = segment[segment.length - 1]
+    let transparent = false
+    if (globalThis.trackIdFilter !== -1) {
+        transparent =
+            `lineage-${segment[0].track_id}` !==
+            `lineage-${globalThis.trackIdFilter}`
+    }
     svg.append("text")
         .attr("class", `${lineName}`)
         .attr("x", x(last))
@@ -141,6 +158,7 @@ function drawSegmentHead(svg, segment, line, lineName, i, x, y, allFalse) {
         .attr("transform", `rotate(${last.ANGLE_DEG}, ${x(last)}, ${y(last)})`)
         .attr("text-anchor", "middle")
         .attr("dominant-baseline", "central")
+        .attr("fill", transparent ? "transparent" : "black")
         .attr("opacity", status ? 1 : 0)
         .attr("original-opacity", 0)
         .attr("all-false-opacity", 1)
