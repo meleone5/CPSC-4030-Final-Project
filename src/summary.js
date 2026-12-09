@@ -33,7 +33,7 @@ export function summary(dataset, dashboard) {
         .attr("width", summaryDimensions.width)
         .attr("height", summaryDimensions.height)
 
-    debugColor(svg, "#CCCCCC")
+    debugColor(svg, "#f1f5f9")
     debugBox(svg, summaryDimensions)
 
     const width = 200

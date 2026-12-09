@@ -63,7 +63,7 @@ export function figureB(dataset, dashboard) {
             .attr("y", (figureBDimensions.height / 4) * i)
             .attr("width", "100%")
             .attr("height", figureBDimensions.height / 4)
-            .attr("fill", i % 2 === 0 ? "#f1f5f9" : "white")
+            .attr("fill", i % 2 === 0 ? "#f1f5f9" : "#e6eaed")
             .attr("opacity", 1)
 
         const line = d3.line().x(xAccessorScale).y(yAccessorScale)

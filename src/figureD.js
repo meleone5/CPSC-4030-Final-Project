@@ -15,7 +15,7 @@ export function figureD(dataset, dashboard) {
         .attr("height", figureDDimensions.height)
         .attr("x", figureDDimensions.x)
 
-    debugColor(svg, "#BBBBBB")
+    debugColor(svg, "#f1f5f9")
     debugBox(svg, figureDDimensions)
 
     const width = 200

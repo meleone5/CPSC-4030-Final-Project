@@ -30,7 +30,7 @@ export function figureF(dataset, dashboard) {
         .attr("x", figureFDimensions.x)
         .attr("y", figureFDimensions.y)
 
-    debugColor(svg, "#DDDDDD")
+    debugColor(svg, "#e6eaed")
     debugBox(svg, figureFDimensions)
 
     svg.append("text")
