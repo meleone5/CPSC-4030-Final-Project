@@ -4,18 +4,18 @@
 
 import { figureDDimensions } from "./dimensions.js"
 import { d3, debugBox, debugColor } from "./debug.js"
-import { getCellLineages, getColorFromCellType } from "./utils.js"
+import { drawX, getCellLineages, getColorFromCellType } from "./utils.js"
 
 export function figureD(dataset, dashboard) {
     const xScale = d3
         .scaleLinear()
-        .domain([0, 384])
+        .domain([0, 1])
         .range([figureDDimensions.left, figureDDimensions.right])
 
     const yScale = d3
         .scaleLinear()
-        .domain([0, 1])
-        .range([figureDDimensions.bottom, figureDDimensions.left])
+        .domain([0, 384])
+        .range([figureDDimensions.top, figureDDimensions.bottom])
 
     const svg = dashboard
         .append("svg")
@@ -26,74 +26,116 @@ export function figureD(dataset, dashboard) {
     debugColor(svg, "#f1f5f9")
     debugBox(svg, figureDDimensions)
 
+    svg.append("text")
+        .attr("x", figureDDimensions.left)
+        .attr("y", 20)
+        .attr("font-size", 18)
+        .attr("font-weight", "bold")
+        .text("Lineage Tree")
+
+    const sortOptions = [
+        "Cell Count (Descending)",
+        "Cell Count (Ascending)",
+        "A-Z",
+        "Z-A",
+    ]
     const dropdown = svg
         .append("foreignObject")
-        .attr("x", figureDDimensions.left)
-        .attr("y", 5)
+        .attr("x", figureDDimensions.left + 120)
+        .attr("y", 0)
         .attr("width", "100%")
         .attr("height", 50)
         .append("xhtml:select")
         .attr("id", "sort-lineage-dropdown")
 
+    dropdown
+        .selectAll("option")
+        .data(sortOptions)
+        .enter()
+        .append("option")
+        .attr("value", (d) => d)
+        .text((d) => d)
+
+    const menu = svg
+        .append("foreignObject")
+        .attr("x", figureDDimensions.right)
+        .attr("y", 0)
+        .attr("width", figureDDimensions.width - figureDDimensions.right)
+        .attr("height", figureDDimensions.height)
+        .append("xhtml:div")
+        .style("width", "100%")
+        .style("height", "100%")
+        .style("background-color", "#ccff00")
+        .style("box-sizing", "border-box")
+        //.append("xhtml:p")
+        //.text("Number of rows")
+        .append("xhtml:div")
+        .style("width", "100%")
+        .style("height", "100%")
+        .style("background-color", "#ffcc00")
+        .style("box-sizing", "border-box")
+        .attr("id", "select-lineage-menu")
+
     const tree = svg.append("svg")
 
-    dropdown.on("change", dropdownChange(tree, dataset, xScale, svg))
+    menu.on("change", trackSelectionChange(tree, dataset, yScale, svg))
 
-    const xAxisGen = d3.axisBottom(xScale)
+    const xAxisGen = d3.axisBottom(xScale).ticks(0)
     svg.append("g")
         .call(xAxisGen)
         .style("transform", `translateY(${figureDDimensions.bottom}px)`)
 
-    const yAxisGen = d3.axisLeft(yScale).ticks(0)
+    const yAxisGen = d3.axisLeft(yScale)
     svg.append("g")
         .call(yAxisGen)
         .style("transform", `translateX(${figureDDimensions.left}px)`)
 
     const selected = svg
         .append("rect")
-        .attr("x", 0)
+        .attr("x", figureDDimensions.left)
         .attr("y", figureDDimensions.top)
-        .attr("width", 0)
-        .attr("height", figureDDimensions.bottom - figureDDimensions.top)
+        .attr("width", figureDDimensions.right - figureDDimensions.left)
+        .attr("height", 0)
         .attr("fill", "#7777774D")
+        .attr("pointer-events", "none")
 
     const brush = d3
-        .brushX()
+        .brushY()
         .extent([
+            [0, figureDDimensions.top],
             [figureDDimensions.left, figureDDimensions.bottom],
-            [figureDDimensions.right, figureDDimensions.height],
         ])
         .on("start brush end", ({ selection, sourceEvent }) => {
             if (!sourceEvent) return
             if (!selection) {
-                selected.attr("width", 0)
+                selected.attr("height", 0)
                 globalThis.clearFrameRange(brush)
                 return
             }
-            const [x0, x1] = selection.map(xScale.invert)
-            globalThis.updateFrameRange([x0, x1], brush)
+            const [y0, y1] = selection.map(yScale.invert)
+            globalThis.updateFrameRange([y0, y1], brush)
             selected
-                .attr("x", xScale(x0))
-                .attr("width", xScale(x1) - xScale(x0))
+                .attr("y", yScale(y0))
+                .attr("height", yScale(y1) - yScale(y0))
         })
 
     const brushGroup = svg.append("g").attr("class", "brush").call(brush)
 
     globalThis.updateFrameRangeMethods.push(function (range, callingBrush) {
         if (brush === callingBrush) return
-        brush.move(brushGroup, [xScale(range[0]), xScale(range[1])])
+        brush.move(brushGroup, [yScale(range[0]), yScale(range[1])])
         selected
-            .attr("x", xScale(range[0]))
-            .attr("width", xScale(range[1]) - xScale(range[0]))
+            .attr("y", yScale(range[0]))
+            .attr("height", yScale(range[1]) - yScale(range[0]))
     })
     globalThis.clearFrameRangeMethods.push(function (callingBrush) {
-        selected.attr("width", 0)
+        selected.attr("height", 0)
         if (brush === callingBrush) return
         brush.move(brushGroup, null)
     })
 
-    /*
-    globalThis.setLineageMethods.push(function (range, lineage, status) {
+    globalThis.setLineageStatusMethods.push(function (lineage, status) {
+        if (!status) return
         const type = lineage.substring(0, lineage.lastIndexOf("-"))
         const line = lineage.substring(
             lineage.lastIndexOf("-") + 1,
@@ -101,7 +143,7 @@ export function figureD(dataset, dashboard) {
         )
 
         const lineages = getCellLineages(dataset[type][line])
-        dropdown.selectAll("option").remove()
+        menu.selectAll("label").remove()
 
         const sorted = Object.entries(
             Object.groupBy(lineages, (d) => +d.track_id),
@@ -111,22 +153,23 @@ export function figureD(dataset, dashboard) {
 
         const name = (d) =>
             d[0] === "null"
-                ? "No Track Selected"
+                ? "N/A"
                 : `Track: ${d[0]}, Cell Count: ${d[1].length}`
         const value = (d) => `${d[0]}:${d[1].length}|${type}:${line}`
 
-        dropdown
-            .selectAll("option")
+        menu.selectAll("label")
             .data(sorted)
             .enter()
-            .append("option")
-            .attr("value", value)
-            .text(name)
+            .append("label")
+            .attr("class", "lineage-label")
+            .html(
+                (d) =>
+                    `<input type="radio" value="${value(d)}" name="menu-choice" id="${value(d)}"> ${name(d)}`,
+            )
     })
-     */
 }
 
-function dropdownChange(tree, dataset, xScale, svg) {
+function trackSelectionChange(tree, dataset, yScale, svg) {
     return function (event) {
         const split = event.target.value.split("|")
         const lineageTrack = split[0].split(":")
@@ -139,36 +182,37 @@ function dropdownChange(tree, dataset, xScale, svg) {
         tree.remove()
 
         if (track_id === "null") {
-            globalThis.trackIdFilter = -1
+            globalThis.setTrackIdFilter(0)
             return
         }
 
-        globalThis.trackIdFilter = track_id
+        globalThis.setTrackIdFilter(+track_id)
 
         const lineageData = dataset[type][field].filter(
             (d) => d.track_id === track_id,
         )
 
+        const lineageDataFix = [
+            ...lineageData,
+            { PARENT_ID: null, cell_id: -1, frame_t: 0 },
+        ]
+
         const root = d3
             .stratify()
             .id((d) => d.cell_id)
-            .parentId((d) => (d.PARENT_ID === "-1" ? null : d.PARENT_ID))(
-            lineageData,
-        )
+            .parentId((d) => d.PARENT_ID)(lineageDataFix)
 
         const extent = d3.extent(lineageData, (d) => +d.frame_t)
 
         const treeLayout = d3
             .tree()
             .size([
-                figureDDimensions.height -
-                    figureDDimensions.padding.top -
-                    figureDDimensions.padding.bottom,
-                xScale(extent[1]) - xScale(extent[0]),
+                figureDDimensions.right - figureDDimensions.left,
+                yScale(extent[1]) - yScale(extent[0]),
             ])
         treeLayout(root)
 
-        tree = svg.append("svg").attr("x", 0).attr("y", figureDDimensions.top)
+        tree = svg.append("svg").attr("x", figureDDimensions.left).attr("y", 0)
 
         // Links
         tree.append("g")
@@ -180,9 +224,9 @@ function dropdownChange(tree, dataset, xScale, svg) {
             .attr(
                 "d",
                 d3
-                    .linkVertical()
-                    .x((d) => d.y + xScale(extent[0]))
-                    .y((d) => d.x),
+                    .linkHorizontal()
+                    .x((d) => d.x)
+                    .y((d) => d.y + yScale(extent[0])),
             )
 
         // Nodes
@@ -193,203 +237,20 @@ function dropdownChange(tree, dataset, xScale, svg) {
             .join("g")
             .attr(
                 "transform",
-                (d) => `translate(${d.y + xScale(extent[0])},${d.x})`,
+                (d) => `translate(${d.x},${d.y + yScale(extent[0])})`,
             )
 
         node.append("circle")
             .attr("r", 2)
             .attr("fill", getColorFromCellType(type))
-        //.attr("fill", (d) => (d.children ? "#555" : "#999"))
 
-        node.append("text")
-            .attr("dy", 3.3)
-            .attr("font-size", 10)
-            .text((d) =>
+        node.each(function (d) {
+            if (
                 d.data.FUTURE_STATUS === "no_future" &&
-                +d.data.frame_t !== xScale.domain()[1]
-                    ? "X"
-                    : null,
-            )
-            .attr("text-anchor", "middle")
+                +d.data.frame_t !== yScale.domain()[1]
+            ) {
+                drawX(d3.select(this), 0, 0)
+            }
+        })
     }
 }
-
-/*
-function oldFigureD(dataset, dashboard) {
-    const lineages = constructLineageInformation(dataset.MCF10A.FLD_102)
-
-    const lineageGroups = {
-        other: [],
-    }
-    for (const lineage of lineages) {
-        if (lineage.length < 100) {
-            lineageGroups.other.push(...lineage.lineage)
-        } else {
-            lineageGroups[lineage.lineage[0].lineage] = lineage.lineage
-        }
-    }
-
-    const xAccessor = (d) => d.DISPLACEMENT
-
-    const xScale = d3
-        .scaleLinear()
-        .domain([0, d3.max(getCellLineages(dataset), xAccessor)])
-        .range([figureDDimensions.left, figureDDimensions.right])
-
-    const yScale = d3
-        .scaleBand()
-        .domain(Object.keys(lineageGroups))
-        .range([figureDDimensions.bottom, figureDDimensions.top])
-        .padding(0.25)
-
-    const svg = dashboard
-        .append("svg")
-        .attr("width", figureDDimensions.width)
-        .attr("height", figureDDimensions.height)
-        .attr("x", figureDDimensions.x)
-
-    debugColor(svg, "#CCCCCC")
-    debugBox(svg, figureDDimensions)
-
-    const lineagesSorted = Object.fromEntries(
-        Object.entries(lineageGroups).map(([k, v]) => [
-            k,
-            [...v].sort((a, b) => a.DISPLACEMENT - b.DISPLACEMENT),
-        ]),
-    )
-
-    let boxAndW = []
-
-    Object.entries(lineagesSorted).forEach(([k, v]) => {
-        let entry = {
-            id: k,
-            min: d3.min(v, xAccessor),
-            q1: d3.quantile(v, 0.25, xAccessor),
-            median: d3.quantile(v, 0.5, xAccessor),
-            q3: d3.quantile(v, 0.75, xAccessor),
-            max: d3.max(v, xAccessor),
-        }
-
-        boxAndW.push(entry)
-    })
-
-    const debugPlotBounds = (i) =>
-        `#${(i * 20 + 100).toString(16)}${(i * 20 + 100).toString(16)}${(i * 20 + 100).toString(16)}`
-
-    const boxes = svg.append("g").selectAll("rect").data(boxAndW).enter()
-    boxes
-        .append("rect")
-        .attr("width", figureDDimensions.right - figureDDimensions.left)
-        .attr("height", yScale.bandwidth())
-        .attr("x", figureDDimensions.left)
-        .attr("y", (d) => yScale(d.id))
-        .attr("fill", (d, i) => debugPlotBounds(i))
-    drawBoxPlot(boxes, xScale, yScale)
-
-    const xAxisGen = d3.axisBottom(xScale)
-    svg.append("g")
-        .call(xAxisGen)
-        .style("transform", `translateY(${figureDDimensions.bottom}px)`)
-
-    const yAxisGen = d3.axisLeft(yScale)
-    svg.append("g")
-        .call(yAxisGen)
-        .style("transform", `translateX(${figureDDimensions.left}px)`)
-}
-
-function drawBoxPlot(boxes, xScale, yScale) {
-    boxes
-        .append("rect")
-        .attr("width", (d) => xScale(+d.q3) - xScale(+d.q1))
-        .attr("height", yScale.bandwidth())
-        .attr("x", (d) => xScale(+d.q1))
-        .attr("y", (d) => yScale(d.id))
-        .attr("fill", "steelblue")
-    // min
-    boxes
-        .append("rect")
-        .attr("width", 1)
-        .attr("height", yScale.bandwidth())
-        .attr("x", (d) => xScale(+d.min))
-        .attr("y", (d) => yScale(d.id))
-        .attr("fill", "black")
-    // min - q1
-    boxes
-        .append("rect")
-        .attr("width", (d) => xScale(+d.q1) - xScale(+d.min))
-        .attr("height", 1)
-        .attr("x", (d) => xScale(+d.min))
-        .attr("y", (d) => yScale(d.id) + yScale.bandwidth() / 2)
-        .attr("fill", "black")
-    // q1
-    boxes
-        .append("rect")
-        .attr("width", 1)
-        .attr("height", yScale.bandwidth())
-        .attr("x", (d) => xScale(+d.q1))
-        .attr("y", (d) => yScale(d.id))
-        .attr("fill", "black")
-    // q1 - median
-    boxes
-        .append("rect")
-        .attr("width", (d) => xScale(+d.median) - xScale(+d.q1))
-        .attr("height", 1)
-        .attr("x", (d) => xScale(+d.q1))
-        .attr("y", (d) => yScale(d.id))
-        .attr("fill", "black")
-    boxes
-        .append("rect")
-        .attr("width", (d) => xScale(+d.median) - xScale(+d.q1))
-        .attr("height", 1)
-        .attr("x", (d) => xScale(+d.q1))
-        .attr("y", (d) => yScale(d.id) + yScale.bandwidth())
-        .attr("fill", "black")
-    // median
-    boxes
-        .append("rect")
-        .attr("width", 1)
-        .attr("height", yScale.bandwidth())
-        .attr("x", (d) => xScale(+d.median))
-        .attr("y", (d) => yScale(d.id))
-        .attr("fill", "black")
-    // median - q3
-    boxes
-        .append("rect")
-        .attr("width", (d) => xScale(+d.q3) - xScale(+d.median))
-        .attr("height", 1)
-        .attr("x", (d) => xScale(+d.median))
-        .attr("y", (d) => yScale(d.id))
-        .attr("fill", "black")
-    boxes
-        .append("rect")
-        .attr("width", (d) => xScale(+d.q3) - xScale(+d.median))
-        .attr("height", 1)
-        .attr("x", (d) => xScale(+d.median))
-        .attr("y", (d) => yScale(d.id) + yScale.bandwidth())
-        .attr("fill", "black")
-    // q3
-    boxes
-        .append("rect")
-        .attr("width", 1)
-        .attr("height", yScale.bandwidth())
-        .attr("x", (d) => xScale(+d.q3))
-        .attr("y", (d) => yScale(d.id))
-        .attr("fill", "black")
-    // q3 - max
-    boxes
-        .append("rect")
-        .attr("width", (d) => xScale(+d.max) - xScale(+d.q3))
-        .attr("height", 1)
-        .attr("x", (d) => xScale(+d.q3))
-        .attr("y", (d) => yScale(d.id) + yScale.bandwidth() / 2)
-        .attr("fill", "black")
-    // max
-    boxes
-        .append("rect")
-        .attr("width", 1)
-        .attr("height", yScale.bandwidth())
-        .attr("x", (d) => xScale(+d.max))
-        .attr("y", (d) => yScale(d.id))
-        .attr("stroke", "black")
-}
-*/

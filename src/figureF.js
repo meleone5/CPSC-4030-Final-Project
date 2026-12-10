@@ -4,25 +4,30 @@
 
 import { figureFDimensions } from "./dimensions.js"
 import { d3, debugBox, debugColor } from "./debug.js"
-import { getCellLineages, getCellType, getColorFromCellType } from "./utils.js"
+import {
+    drawX,
+    getCellLineages,
+    getCellType,
+    getColorFromCellType,
+} from "./utils.js"
+
+const xAccessor = (d) => d.x
+const yAccessor = (d) => d.y
+
+const xScale = d3
+    .scaleLinear()
+    .domain([0, 1226.5])
+    .range([figureFDimensions.left, figureFDimensions.right])
+
+const yScale = d3
+    .scaleLinear()
+    .domain([0, 903.5])
+    .range([figureFDimensions.top, figureFDimensions.bottom])
+
+const xAccessorScale = (d) => xScale(xAccessor(d))
+const yAccessorScale = (d) => yScale(yAccessor(d))
 
 export function figureF(dataset, dashboard) {
-    const xAccessor = (d) => d.x
-    const yAccessor = (d) => d.y
-
-    const xScale = d3
-        .scaleLinear()
-        .domain([0, 1226.5])
-        .range([figureFDimensions.left, figureFDimensions.right])
-
-    const yScale = d3
-        .scaleLinear()
-        .domain([0, 903.5])
-        .range([figureFDimensions.top, figureFDimensions.bottom])
-
-    const xAccessorScale = (d) => xScale(xAccessor(d))
-    const yAccessorScale = (d) => yScale(yAccessor(d))
-
     const svg = dashboard
         .append("svg")
         .attr("width", figureFDimensions.width)
@@ -45,39 +50,41 @@ export function figureF(dataset, dashboard) {
     for (const [cellName, cellLines] of Object.entries(dataset)) {
         if (cellName === "summary") continue
         for (const [lineName, data] of Object.entries(cellLines)) {
+            const lineage = `${cellName}-${lineName}`
+            const lineageSvg = svg.append("g")
+
             const lineages = getCellLineages(data)
-            const groups = Object.groupBy(lineages, (d) => d.lineage)
-            //drawSegments(groups, svg, line, `${cellName}-${lineName}`)
+            const lineageGroups = Object.values(
+                Object.groupBy(lineages, (d) => d.lineage),
+            )
 
             const updateGraph = function (range) {
-                svg.selectAll(`.${cellName}-${lineName}`).remove()
+                lineageSvg.selectAll("*").remove()
 
-                if (!globalThis.getLineageStatus(`${cellName}-${lineName}`))
-                    return
+                if (!globalThis.getLineageStatus(lineage)) return
 
                 if (range[0] === range[1]) {
-                    drawSegments(groups, svg, line, `${cellName}-${lineName}`)
+                    drawSegments(lineageGroups, lineageSvg, line, lineage)
                     return
                 }
 
-                const rangeI = [Math.round(range[0]), Math.round(range[1])]
+                const rangeInt = [Math.round(range[0]), Math.round(range[1])]
 
                 drawFSegments(
-                    groups,
-                    rangeI,
-                    svg,
+                    lineageGroups,
+                    rangeInt,
+                    lineageSvg,
                     line,
-                    `${cellName}-${lineName}`,
-                    xAccessorScale,
-                    yAccessorScale,
+                    lineage,
                 )
             }
 
             globalThis.updateFrameRangeMethods.push(updateGraph)
             globalThis.setLineageStatusMethods.push(() => {
-                const range = globalThis.getFrameRange()
-                if (range[0] === -1) return
-                updateGraph(range)
+                updateGraph(globalThis.getFrameRange())
+            })
+            globalThis.setTrackIdFilterMethods.push(() => {
+                updateGraph(globalThis.getFrameRange())
             })
         }
     }
@@ -94,77 +101,21 @@ export function figureF(dataset, dashboard) {
 }
 
 function drawSegments(lineageGroups, svg, line, lineName) {
-    const allFalse = false
-    let i = 0
-    for (const segment of Object.values(lineageGroups)) {
+    for (const segment of lineageGroups) {
         if (segment.length === 0) continue
-        drawSegment(svg, segment, line, lineName, i, allFalse)
-        i++
+        if (trackFilter(segment[0].track_id)) continue
+        drawSegment(svg, segment, line, lineName)
     }
 }
 
-function drawFSegments(lineageGroups, rangeInt, svg, line, lineName, x, y) {
-    const allFalse = false
-    let i = -1
-    for (const segment of Object.values(lineageGroups)) {
-        i++
+function drawFSegments(lineageGroups, rangeInt, svg, line, lineName) {
+    for (const segment of lineageGroups) {
         const fSegment = filterRange(segment, rangeInt)
         if (fSegment.length === 0) continue
-
-        drawSegment(svg, fSegment, line, lineName, i, allFalse)
-
-        drawSegmentHead(svg, fSegment, line, lineName, i, x, y, allFalse)
+        if (trackFilter(fSegment[0].track_id)) continue
+        drawSegment(svg, fSegment, line, lineName)
+        drawSegmentHead(svg, fSegment, line, lineName)
     }
-}
-
-function drawSegment(svg, segment, line, lineName, i, allFalse) {
-    const status = globalThis.getLineageStatus(lineName) || allFalse
-    if (!status) return
-    let transparent = false
-    if (globalThis.trackIdFilter !== -1) {
-        transparent =
-            `lineage-${segment[0].track_id}` !==
-            `lineage-${globalThis.trackIdFilter}`
-    }
-    svg.append("path")
-        .attr("id", `${lineName}-${i}`)
-        .attr("class", `${lineName} lineage-${segment[0].track_id}`)
-        .attr("d", line(segment))
-        .attr(
-            "stroke",
-            transparent
-                ? "transparent"
-                : getColorFromCellType(getCellType(lineName)),
-        )
-        .attr("stroke-width", 2)
-        .attr("opacity", status ? 1 : 0)
-        .attr("original-opacity", 0)
-        .attr("all-false-opacity", 1)
-        .attr("fill", "none")
-}
-
-function drawSegmentHead(svg, segment, line, lineName, i, x, y, allFalse) {
-    const status = globalThis.getLineageStatus(lineName) || allFalse
-    if (!status) return
-    const last = segment[segment.length - 1]
-    let transparent = false
-    if (globalThis.trackIdFilter !== -1) {
-        transparent =
-            `lineage-${segment[0].track_id}` !==
-            `lineage-${globalThis.trackIdFilter}`
-    }
-    svg.append("text")
-        .attr("class", `${lineName}`)
-        .attr("x", x(last))
-        .attr("y", y(last))
-        .attr("transform", `rotate(${last.ANGLE_DEG}, ${x(last)}, ${y(last)})`)
-        .attr("text-anchor", "middle")
-        .attr("dominant-baseline", "central")
-        .attr("fill", transparent ? "transparent" : "black")
-        .attr("opacity", status ? 1 : 0)
-        .attr("original-opacity", 0)
-        .attr("all-false-opacity", 1)
-        .text(getSymbol(last))
 }
 
 function filterRange(segment, rangeInt) {
@@ -173,13 +124,47 @@ function filterRange(segment, rangeInt) {
     )
 }
 
-function getSymbol(last) {
+function trackFilter(trackId) {
+    return globalThis.getTrackIdFilter()
+        ? globalThis.getTrackIdFilter() !== trackId
+        : false
+}
+
+function drawSegment(svg, segment, line, lineName) {
+    svg.append("path")
+        .attr("d", line(segment))
+        .attr("stroke", getColorFromCellType(getCellType(lineName)))
+        .attr("stroke-width", 2)
+        .attr("fill", "none")
+}
+
+function drawSegmentHead(svg, segment, line, lineName) {
+    const last = segment[segment.length - 1]
+    getSymbol(svg, last)
+}
+
+function getSymbol(svg, last) {
     switch (last.status) {
         case "divided":
-            return "+"
+            svg.append("rect")
+                .attr("x", xAccessorScale(last) - 1)
+                .attr("y", yAccessorScale(last) - 4)
+                .attr("width", 2)
+                .attr("height", 8)
+            svg.append("rect")
+                .attr("x", xAccessorScale(last) - 4)
+                .attr("y", yAccessorScale(last) - 1)
+                .attr("width", 8)
+                .attr("height", 2)
+            break
         case "no_future":
-            return "⨯"
+            drawX(svg, xAccessorScale(last), yAccessorScale(last))
+            break
         default:
-            return "•"
+            svg.append("circle")
+                .attr("cx", xAccessorScale(last))
+                .attr("cy", yAccessorScale(last))
+                .attr("r", 2)
+            break
     }
 }

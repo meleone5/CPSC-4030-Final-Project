@@ -7,7 +7,17 @@ import { figureF } from "./figureF.js"
 import { loadData } from "./loadData.js"
 import { summary } from "./summary.js"
 
-globalThis.trackIdFilter = -1
+let trackIdFilter = 0
+globalThis.setTrackIdFilterMethods = []
+globalThis.setTrackIdFilter = (trackId) => {
+    trackIdFilter = trackId
+    for (const method of globalThis.setTrackIdFilterMethods) {
+        method(trackId)
+    }
+}
+globalThis.getTrackIdFilter = () => {
+    return trackIdFilter
+}
 
 let storedRange = [-1, -1]
 globalThis.updateFrameRangeMethods = []
@@ -32,7 +42,7 @@ globalThis.setLineageStatusMethods = []
 globalThis.setLineageStatus = (lineage, status) => {
     lineageStatus.set(lineage, status)
     for (const method of globalThis.setLineageStatusMethods) {
-        method()
+        method(lineage, status)
     }
 }
 globalThis.getLineageStatus = (lineage) => {

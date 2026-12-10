@@ -22,6 +22,8 @@ export function summary(dataset, dashboard) {
         .range([summaryDimensions.top, summaryDimensions.bottom])
         .padding(0.2)
 
+    const yScaleBacking = yScale.copy().padding(-0.01)
+
     const xAccessorScale = (d) => xScale(xAccessor(d))
     const yAccessorScale = (d) => yScale(yAccessor(d))
 
@@ -39,6 +41,13 @@ export function summary(dataset, dashboard) {
     debugColor(svg, "#f1f5f9")
     debugBox(svg, summaryDimensions)
 
+    svg.append("text")
+        .attr("x", summaryDimensions.left)
+        .attr("y", 26)
+        .attr("font-size", 24)
+        .attr("font-weight", "bold")
+        .text("Video Sequences")
+
     const width = 200
     const sortOptions = [
         "A-Z",
@@ -46,7 +55,7 @@ export function summary(dataset, dashboard) {
         "Cell Count (Descending)",
         "Cell Count (Ascending)",
     ]
-    const dropdown = svg
+    const sortDropdown = svg
         .append("foreignObject")
         .attr("x", summaryDimensions.right - width)
         .attr("y", 5)
@@ -55,13 +64,32 @@ export function summary(dataset, dashboard) {
         .append("xhtml:select")
         .attr("id", "sort-lineage-dropdown")
 
-    dropdown
+    sortDropdown
         .selectAll("option")
         .data(sortOptions)
         .enter()
         .append("option")
         .attr("value", (d) => d)
         .text((d) => d)
+
+    svg.append("g")
+        .selectAll("rect")
+        .data(dataset)
+        .enter()
+        .append("rect")
+        .attr("x", summaryDimensions.left)
+        .attr(
+            "y",
+            (d) =>
+                yScale(yAccessor(d)) - (yScale.step() - yScale.bandwidth()) / 2,
+        )
+        .attr("width", (d) => xAccessorScale(d) - summaryDimensions.left)
+        .attr("height", yScaleBacking.bandwidth())
+        .attr("fill", "transparent")
+        .attr("cursor", "pointer")
+        .on("mouseover", mouseOver)
+        .on("mouseout", mouseOut)
+        .on("click", click)
 
     const bars = svg
         .append("g")
@@ -79,10 +107,7 @@ export function summary(dataset, dashboard) {
         .attr("fill", colorAccessor)
         .attr("stroke", "black")
         .attr("stroke-width", 0)
-        .attr("cursor", "pointer")
-        .on("mouseover", mouseOver)
-        .on("mouseout", mouseOut)
-        .on("click", click)
+        .attr("pointer-events", "none")
 
     const text = svg
         .append("g")
@@ -111,7 +136,7 @@ export function summary(dataset, dashboard) {
         .call(yAxisGen)
         .style("transform", `translateX(${summaryDimensions.left}px)`)
 
-    dropdown.on("change", (event) => {
+    sortDropdown.on("change", (event) => {
         const collator = new Intl.Collator(undefined, {
             numeric: true,
             sensitivity: "base",

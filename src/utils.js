@@ -106,3 +106,20 @@ export function getColorFromCellType(type) {
 export function getCellType(lineageName) {
     return lineageName.substring(0, lineageName.lastIndexOf("-"))
 }
+
+export function drawX(svg, x, y) {
+    svg.append("rect")
+        .attr("x", x - 1)
+        .attr("y", y - 4)
+        .attr("width", 2)
+        .attr("height", 8)
+        .attr("transform-box", "fill-box")
+        .attr("transform", `rotate(45, ${x}, ${y})`)
+    svg.append("rect")
+        .attr("x", x - 4)
+        .attr("y", y - 1)
+        .attr("width", 8)
+        .attr("height", 2)
+        .attr("transform-box", "fill-box")
+        .attr("transform", `rotate(45, ${x}, ${y})`)
+}

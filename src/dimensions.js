@@ -62,7 +62,8 @@ export let figureDDimensions = {
     height: dimensions.height - dimensions.width / 4,
     padding: {
         ...dimensions.padding,
-        left: 40,
+        right: 200,
+        bottom: 10,
     },
     x: figureADimensions.width,
 }

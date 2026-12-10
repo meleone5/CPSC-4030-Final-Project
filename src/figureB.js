@@ -114,6 +114,7 @@ export function figureB(dataset, dashboard) {
             .attr("width", 0)
             .attr("height", bottom - top)
             .attr("fill", "#7777774D")
+            .attr("pointer-events", "none")
 
         const brush = d3
             .brushX()
