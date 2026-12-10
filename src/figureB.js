@@ -28,11 +28,11 @@ export function figureB(dataset, dashboard) {
     debugBox(svg, figureBDimensions)
 
     svg.append("text")
-        .attr("x", 10)
-        .attr("y", 18)
+        .attr("x", 12)
+        .attr("y", 14)
         .attr("font-size", 13)
         .attr("font-weight", "bold")
-        .text("Average Displacement Over Time")
+        .text("Average Cell Displacement per Frame")
 
     let i = 0
     for (const [cellName, cellLines] of Object.entries(dataset)) {
@@ -48,12 +48,15 @@ export function figureB(dataset, dashboard) {
             .domain([0, 384])
             .range([figureBDimensions.left, figureBDimensions.right])
 
+        const height = (figureBDimensions.height * 15) / 16
+        const offsetY = 20
+
         const bottom =
-            (figureBDimensions.height / 4) * i +
-            figureBDimensions.height / 4 -
-            figureBDimensions.padding.bottom
-        const top =
-            (figureBDimensions.height / 4) * i + figureBDimensions.padding.top
+            (height / 4) * i +
+            height / 4 -
+            figureBDimensions.padding.bottom +
+            offsetY
+        const top = (height / 4) * i + figureBDimensions.padding.top + offsetY
         const yScale = d3
             .scaleLinear()
             .domain(getMinMaxDisplacement(cellLines, yAccessor))
@@ -63,9 +66,9 @@ export function figureB(dataset, dashboard) {
         const yAccessorScale = (d) => yScale(yAccessor(d))
 
         svg.append("rect")
-            .attr("y", (figureBDimensions.height / 4) * i)
+            .attr("y", (height / 4) * i + offsetY)
             .attr("width", "100%")
-            .attr("height", figureBDimensions.height / 4)
+            .attr("height", height / 4 + offsetY)
             .attr("fill", i % 2 === 0 ? "#f1f5f9" : "#e6eaed")
             .attr("opacity", 1)
 
@@ -97,6 +100,40 @@ export function figureB(dataset, dashboard) {
 
         linesAvg.set(cellName, avgLine)
 
+        const offsetX = 12
+        const offsetYT = 44
+
+        svg.append("text")
+            .attr("x", offsetX)
+            .attr("y", (height / 4) * i + offsetY + offsetYT)
+            .attr("font-size", 12)
+            .text("Aggregate")
+        svg.append("text")
+            .attr("x", offsetX)
+            .attr("y", (height / 4) * i + offsetY + offsetYT + 16)
+            .attr("font-size", 12)
+            .text("Displacement")
+        svg.append("foreignObject")
+            .attr("x", offsetX + 75)
+            .attr("y", (height / 4) * i + offsetY + offsetYT + 2)
+            .attr("width", 30)
+            .attr("height", 30)
+            .append("xhtml:div")
+            .append("input")
+            .attr("type", "checkbox")
+            .property("checked", true)
+            .on("change", (e) => {
+                const checked = d3.select(e.currentTarget).property("checked")
+                linesAvg
+                    .get(cellName)
+                    .attr(
+                        "stroke",
+                        checked
+                            ? getColorFromCellType(cellName)
+                            : "transparent",
+                    )
+            })
+
         const xAxisGen = d3.axisBottom(xScale)
         svg.append("g")
             .call(xAxisGen)
@@ -120,10 +157,7 @@ export function figureB(dataset, dashboard) {
             .brushX()
             .extent([
                 [figureBDimensions.left, bottom],
-                [
-                    figureBDimensions.right,
-                    (figureBDimensions.height / 4) * (i + 1),
-                ],
+                [figureBDimensions.right, (height / 4) * (i + 1)],
             ])
             .on("start brush end", ({ selection, sourceEvent }) => {
                 if (!sourceEvent) return

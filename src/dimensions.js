@@ -17,9 +17,9 @@ dimensions = {
 }
 
 export let summaryDimensions = {
-    width: (dimensions.width * 3) / 4,
+    width: (dimensions.width * 5) / 8,
     height: (dimensions.height * 3) / 8,
-    padding: { ...dimensions.padding, left: 111 },
+    padding: { ...dimensions.padding, left: 150, right: 10 },
 }
 summaryDimensions = {
     ...summaryDimensions,
@@ -30,9 +30,13 @@ summaryDimensions = {
 }
 
 export let figureADimensions = {
-    width: (dimensions.width * 3) / 4,
+    width: (dimensions.width * 5) / 8,
     height: dimensions.height / 4,
-    padding: { ...dimensions.padding },
+    padding: {
+        ...dimensions.padding,
+        left: summaryDimensions.padding.left,
+        right: summaryDimensions.padding.right,
+    },
     y: summaryDimensions.height,
 }
 figureADimensions = {
@@ -44,9 +48,15 @@ figureADimensions = {
 }
 
 export let figureBDimensions = {
-    width: (dimensions.width * 3) / 4,
+    width: (dimensions.width * 5) / 8,
     height: (dimensions.height * 9) / 24,
-    padding: { ...dimensions.padding, top: 5, bottom: 20 },
+    padding: {
+        ...dimensions.padding,
+        top: 5,
+        bottom: 20,
+        left: summaryDimensions.padding.left,
+        right: summaryDimensions.padding.right,
+    },
     y: figureADimensions.y + figureADimensions.height,
 }
 figureBDimensions = {
@@ -58,11 +68,12 @@ figureBDimensions = {
 }
 
 export let figureDDimensions = {
-    width: dimensions.width / 4,
-    height: dimensions.height - dimensions.width / 4,
+    width: (dimensions.width * 3) / 8,
+    height: dimensions.height - (dimensions.width * 3) / 8,
     padding: {
         ...dimensions.padding,
-        right: 200,
+        //left: 0,
+        right: 180,
         bottom: 10,
     },
     x: figureADimensions.width,
@@ -76,7 +87,7 @@ figureDDimensions = {
 }
 
 export let figureEDimensions = {
-    width: (dimensions.width * 3) / 4,
+    width: (dimensions.width * 5) / 8,
     height: (dimensions.height * 3) / 8,
     padding: { ...dimensions.padding },
     y: figureADimensions.height + figureBDimensions.height,
@@ -107,8 +118,8 @@ figureCDimensions = {
 }
 
 export let figureFDimensions = {
-    width: dimensions.width / 4,
-    height: dimensions.width / 4,
+    width: (dimensions.width * 3) / 8,
+    height: (dimensions.width * 3) / 8,
     padding: { ...dimensions.padding },
     x: figureEDimensions.width,
 }

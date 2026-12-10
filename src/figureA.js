@@ -38,11 +38,57 @@ export function figureA(dataset, dashboard) {
     debugBox(dashboard, figureADimensions)
 
     svg.append("text")
-        .attr("x", figureADimensions.left)
+        .attr("x", 12)
         .attr("y", 18)
-        .attr("font-size", 13)
+        .attr("font-size", 16)
         .attr("font-weight", "bold")
-        .text("Cell Count Per Frame")
+        .text("Number of Cells per Frame")
+
+    svg.append("text")
+        .attr("x", xScale(192))
+        .attr("y", figureADimensions.height - 2)
+        .attr("font-size", 12)
+        .text("Frame")
+
+    svg.append("text")
+        .attr("x", -160)
+        .attr("y", 120)
+        .attr("font-size", 12)
+        .attr("transform", "rotate(-90)")
+        .text("Cell Count")
+
+    let i = 1
+    for (const cellName of Object.keys(dataset)) {
+        if (cellName === "summary") continue
+        const fontSize = 12
+        let offset = 10
+        switch (cellName) {
+            case "HEK293T":
+                offset = 30
+                break
+            case "MCF10A":
+                offset = 34
+                break
+            case "U87":
+                offset = 60
+                break
+        }
+        const offsetY = 45
+        svg.append("text")
+            .attr("x", offset)
+            .attr("y", i * figureADimensions.top + offsetY + 10)
+            .attr("font-size", fontSize)
+            .text(cellName)
+        svg.append("rect")
+            .attr("x", 85)
+            .attr("y", i * figureADimensions.top + offsetY)
+            .attr("width", fontSize)
+            .attr("height", fontSize)
+            .attr("fill", getColorFromCellType(cellName))
+            .attr("stroke", "black")
+            .attr("stroke-width", 1)
+        i++
+    }
 
     const line = d3.line().x(xAccessorScale).y(yAccessorScale)
 

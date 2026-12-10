@@ -27,9 +27,9 @@ export function figureD(dataset, dashboard) {
     debugBox(svg, figureDDimensions)
 
     svg.append("text")
-        .attr("x", figureDDimensions.left)
+        .attr("x", 12)
         .attr("y", 20)
-        .attr("font-size", 18)
+        .attr("font-size", 16)
         .attr("font-weight", "bold")
         .text("Lineage Tree")
 
@@ -41,7 +41,7 @@ export function figureD(dataset, dashboard) {
     ]
     const dropdown = svg
         .append("foreignObject")
-        .attr("x", figureDDimensions.left + 120)
+        .attr("x", figureDDimensions.left + 100)
         .attr("y", 0)
         .attr("width", "100%")
         .attr("height", 50)
@@ -56,23 +56,25 @@ export function figureD(dataset, dashboard) {
         .attr("value", (d) => d)
         .text((d) => d)
 
-    const menu = svg
+    const menuRoot = svg
         .append("foreignObject")
         .attr("x", figureDDimensions.right)
         .attr("y", 0)
         .attr("width", figureDDimensions.width - figureDDimensions.right)
         .attr("height", figureDDimensions.height)
         .append("xhtml:div")
+        .style("display", "flex")
+        .style("flex-direction", "column")
         .style("width", "100%")
         .style("height", "100%")
-        .style("background-color", "#ccff00")
+        .style("background-color", "#e6eaed")
         .style("box-sizing", "border-box")
-        //.append("xhtml:p")
-        //.text("Number of rows")
+
+    menuRoot.append("xhtml:div").text("Tracks:")
+
+    const menu = menuRoot
         .append("xhtml:div")
-        .style("width", "100%")
-        .style("height", "100%")
-        .style("background-color", "#ffcc00")
+        .style("background-color", "#d5d9dc")
         .style("box-sizing", "border-box")
         .attr("id", "select-lineage-menu")
 
@@ -152,9 +154,7 @@ export function figureD(dataset, dashboard) {
         sorted.unshift(["null", { length: "null" }])
 
         const name = (d) =>
-            d[0] === "null"
-                ? "N/A"
-                : `Track: ${d[0]}, Cell Count: ${d[1].length}`
+            d[0] === "null" ? "N/A" : `Id: ${d[0]}, Cell Count: ${d[1].length}`
         const value = (d) => `${d[0]}:${d[1].length}|${type}:${line}`
 
         menu.selectAll("label")
@@ -214,12 +214,14 @@ function trackSelectionChange(tree, dataset, yScale, svg) {
 
         tree = svg.append("svg").attr("x", figureDDimensions.left).attr("y", 0)
 
+        const links = root.links().filter((d) => d.source.depth > 0)
+
         // Links
         tree.append("g")
             .attr("fill", "none")
             .attr("stroke", "#999")
             .selectAll("path")
-            .data(root.links())
+            .data(links)
             .join("path")
             .attr(
                 "d",
@@ -229,11 +231,13 @@ function trackSelectionChange(tree, dataset, yScale, svg) {
                     .y((d) => d.y + yScale(extent[0])),
             )
 
+        const nodes = root.descendants().filter((d) => d.depth > 0)
+
         // Nodes
         const node = tree
             .append("g")
             .selectAll("g")
-            .data(root.descendants())
+            .data(nodes)
             .join("g")
             .attr(
                 "transform",

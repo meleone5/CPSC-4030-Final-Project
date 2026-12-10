@@ -39,11 +39,11 @@ export function figureF(dataset, dashboard) {
     debugBox(svg, figureFDimensions)
 
     svg.append("text")
-        .attr("x", 10)
+        .attr("x", 12)
         .attr("y", 18)
-        .attr("font-size", 13)
+        .attr("font-size", 18)
         .attr("font-weight", "bold")
-    //.text(`Spatial Trajectories: ${dataset[0].lineage}`)
+        .text("Cell Trajectories")
 
     const line = d3.line().x(xAccessorScale).y(yAccessorScale)
 

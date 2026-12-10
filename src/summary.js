@@ -42,13 +42,13 @@ export function summary(dataset, dashboard) {
     debugBox(svg, summaryDimensions)
 
     svg.append("text")
-        .attr("x", summaryDimensions.left)
-        .attr("y", 26)
+        .attr("x", 12)
+        .attr("y", 24)
         .attr("font-size", 24)
         .attr("font-weight", "bold")
         .text("Video Sequences")
 
-    const width = 200
+    const width = 178
     const sortOptions = [
         "A-Z",
         "Z-A",
@@ -57,7 +57,7 @@ export function summary(dataset, dashboard) {
     ]
     const sortDropdown = svg
         .append("foreignObject")
-        .attr("x", summaryDimensions.right - width)
+        .attr("x", summaryDimensions.right - width + 1)
         .attr("y", 5)
         .attr("width", width)
         .attr("height", 50)
@@ -72,7 +72,8 @@ export function summary(dataset, dashboard) {
         .attr("value", (d) => d)
         .text((d) => d)
 
-    svg.append("g")
+    const backingBars = svg
+        .append("g")
         .selectAll("rect")
         .data(dataset)
         .enter()
@@ -162,6 +163,14 @@ export function summary(dataset, dashboard) {
         yAxis.transition().call(yAxisGen)
         bars.transition().attr("y", yAccessorScale)
         text.transition().attr("y", yAccessorScale)
+        backingBars
+            .transition()
+            .attr(
+                "y",
+                (d) =>
+                    yScale(yAccessor(d)) -
+                    (yScale.step() - yScale.bandwidth()) / 2,
+            )
     })
 
     globalThis.onHoverMethods.push(function (hoverEvent) {

@@ -30,8 +30,26 @@ select{
     flex-direction: column;
     overflow-x: scroll;
     align-items: start;
+    flex: 1;
 }
 
 .lineage-label {
-    font-size: 12px;
+    font-size: 14px;
+    width: 100%;
+}
+
+.lineage-label:nth-child(even) {
+    background-color: #e6eaed;
+}
+
+.lineage-label:nth-child(odd) {
+    background-color: #d5d9dc;
+}
+
+.lineage-label:checked {
+    background-color: #dce0ec;
+}
+
+input[type="radio"] {
+    appearance: none;
 }
