@@ -52,7 +52,8 @@ export function figureF(dataset, dashboard) {
             const updateGraph = function (range) {
                 svg.selectAll(`.${cellName}-${lineName}`).remove()
 
-                if (!globalThis.getLineage(`${cellName}-${lineName}`)) return
+                if (!globalThis.getLineageStatus(`${cellName}-${lineName}`))
+                    return
 
                 if (range[0] === range[1]) {
                     drawSegments(groups, svg, line, `${cellName}-${lineName}`)
@@ -73,7 +74,8 @@ export function figureF(dataset, dashboard) {
             }
 
             globalThis.updateFrameRangeMethods.push(updateGraph)
-            globalThis.setLineageMethods.push((range) => {
+            globalThis.setLineageStatusMethods.push(() => {
+                const range = globalThis.getFrameRange()
                 if (range[0] === -1) return
                 updateGraph(range)
             })
@@ -92,7 +94,7 @@ export function figureF(dataset, dashboard) {
 }
 
 function drawSegments(lineageGroups, svg, line, lineName) {
-    const allFalse = globalThis.allFalse()
+    const allFalse = false
     let i = 0
     for (const segment of Object.values(lineageGroups)) {
         if (segment.length === 0) continue
@@ -102,7 +104,7 @@ function drawSegments(lineageGroups, svg, line, lineName) {
 }
 
 function drawFSegments(lineageGroups, rangeInt, svg, line, lineName, x, y) {
-    const allFalse = globalThis.allFalse()
+    const allFalse = false
     let i = -1
     for (const segment of Object.values(lineageGroups)) {
         i++
@@ -116,7 +118,7 @@ function drawFSegments(lineageGroups, rangeInt, svg, line, lineName, x, y) {
 }
 
 function drawSegment(svg, segment, line, lineName, i, allFalse) {
-    const status = globalThis.getLineage(lineName) || allFalse
+    const status = globalThis.getLineageStatus(lineName) || allFalse
     if (!status) return
     let transparent = false
     if (globalThis.trackIdFilter !== -1) {
@@ -142,7 +144,7 @@ function drawSegment(svg, segment, line, lineName, i, allFalse) {
 }
 
 function drawSegmentHead(svg, segment, line, lineName, i, x, y, allFalse) {
-    const status = globalThis.getLineage(lineName) || allFalse
+    const status = globalThis.getLineageStatus(lineName) || allFalse
     if (!status) return
     const last = segment[segment.length - 1]
     let transparent = false

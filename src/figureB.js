@@ -4,16 +4,20 @@
 
 import { figureBDimensions } from "./dimensions.js"
 import {
+    getCellType,
     getColorFromCellType,
     getDisplacementByFrame,
     groupByFrame,
 } from "./utils.js"
 import { d3, debugBox, debugColor } from "./debug.js"
 
-export function figureB(dataset, dashboard) {
-    const xAccessor = (d) => +d.frame_t
-    const yAccessor = (d) => +d.DISPLACEMENT
+const xAccessor = (d) => +d.frame_t
+const yAccessor = (d) => +d.DISPLACEMENT
 
+const lines = new Map()
+const linesAvg = new Map()
+
+export function figureB(dataset, dashboard) {
     const svg = dashboard
         .append("svg")
         .attr("width", figureBDimensions.width)
@@ -42,7 +46,6 @@ export function figureB(dataset, dashboard) {
         const xScale = d3
             .scaleLinear()
             .domain([0, 384])
-            //.domain([0, d3.max(aggregateDisplacementByFrame, xAccessor)])
             .range([figureBDimensions.left, figureBDimensions.right])
 
         const bottom =
@@ -70,32 +73,29 @@ export function figureB(dataset, dashboard) {
 
         for (const [lineName, data] of Object.entries(cellLines)) {
             const displacement = getDisplacementByFrame(groupByFrame(data))
-            svg.append("path")
-                .attr("class", `${cellName}-${lineName} ${cellName}-AVG`)
+            const opacity = 1 / Object.keys(cellLines).length
+            const lineSvg = svg
+                .append("path")
                 .attr("d", line(displacement))
                 .attr("stroke", getColorFromCellType(cellName))
                 .attr("stroke-width", 2)
-                .attr("opacity", 1 / Object.keys(cellLines).length)
-                .attr("original-opacity", 1 / Object.keys(cellLines).length)
-                .attr("all-false-opacity", 1 / Object.keys(cellLines).length)
+                .attr("opacity", opacity)
                 .attr("fill", "none")
+
+            lines.set(`${cellName}-${lineName}`, {
+                svg: lineSvg,
+                opacity: opacity,
+            })
         }
 
-        svg.append("path")
-            .attr("class", `${cellName}-AVG`)
+        const avgLine = svg
+            .append("path")
             .attr("d", line(aggregateDisplacementByFrame))
             .attr("stroke", getColorFromCellType(cellName))
             .attr("stroke-width", 2)
-            .attr("opacity", 1)
-            .attr("original-opacity", 1)
-            .attr("all-false-opacity", 1)
             .attr("fill", "none")
-        //.on("mouseover", function () {
-        //    d3.select(this).attr("stroke", "black")
-        //})
-        //.on("mouseout", function () {
-        //    d3.select(this).attr("stroke", "steelblue")
-        //})
+
+        linesAvg.set(cellName, avgLine)
 
         const xAxisGen = d3.axisBottom(xScale)
         svg.append("g")
@@ -151,15 +151,45 @@ export function figureB(dataset, dashboard) {
             if (brush === callingBrush) return
             brush.move(brushGroup, null)
         })
-        globalThis.setLineageMethods.push(function () {
-            const allFalse = globalThis.lineageTypeAllFalse(cellName)
-            if (!allFalse) return
-            d3.selectAll(`.${cellName}-AVG`).attr("opacity", function () {
-                return d3.select(this).attr("original-opacity")
-            })
-        })
         i++
     }
+
+    globalThis.onHoverMethods.push(function (hoverEvent) {
+        if (hoverEvent.hover) {
+            for (const [lineage, line] of lines) {
+                if (!globalThis.getLineageStatus(lineage))
+                    line.svg.attr("opacity", line.opacity)
+            }
+            lines.get(hoverEvent.lineage).svg.attr("opacity", 1)
+            linesAvg.get(getCellType(hoverEvent.lineage)).attr("opacity", 0)
+        } else {
+            let allFalse = true
+            for (const [lineage] of lines) {
+                allFalse = allFalse && !globalThis.getLineageStatus(lineage)
+            }
+            if (allFalse) {
+                for (const [, line] of lines) {
+                    line.svg.attr("opacity", line.opacity)
+                }
+            } else {
+                if (!globalThis.getLineageStatus(hoverEvent.lineage)) {
+                    const line = lines.get(hoverEvent.lineage)
+                    line.svg.attr("opacity", line.opacity)
+                }
+            }
+            for (const [cellName, cellLines] of Object.entries(dataset)) {
+                if (cellName === "summary") continue
+                let allFalse = true
+                for (const lineName of Object.keys(cellLines)) {
+                    const lineage = `${cellName}-${lineName}`
+                    allFalse = allFalse && !globalThis.getLineageStatus(lineage)
+                }
+                if (allFalse) {
+                    linesAvg.get(cellName).attr("opacity", 1)
+                }
+            }
+        }
+    })
 }
 
 function getMinMaxDisplacement(cellLines, yAccessor) {

@@ -4,10 +4,18 @@
 
 import { figureDDimensions } from "./dimensions.js"
 import { d3, debugBox, debugColor } from "./debug.js"
-import { constructLineageInformation, getCellLineages } from "./utils.js"
+import { getCellLineages, getColorFromCellType } from "./utils.js"
 
 export function figureD(dataset, dashboard) {
-    console.log(dataset.summary)
+    const xScale = d3
+        .scaleLinear()
+        .domain([0, 384])
+        .range([figureDDimensions.left, figureDDimensions.right])
+
+    const yScale = d3
+        .scaleLinear()
+        .domain([0, 1])
+        .range([figureDDimensions.bottom, figureDDimensions.left])
 
     const svg = dashboard
         .append("svg")
@@ -27,102 +35,9 @@ export function figureD(dataset, dashboard) {
         .append("xhtml:select")
         .attr("id", "sort-lineage-dropdown")
 
-    let tree = svg.append("svg")
+    const tree = svg.append("svg")
 
-    dropdown.on("change", function (event) {
-        const split = event.target.value.split("|")
-        const lineageTrack = split[0].split(":")
-        const typeField = split[1].split(":")
-        const track_id = lineageTrack[0]
-        const lineage = lineageTrack[1]
-        const type = typeField[0]
-        const field = typeField[1]
-
-        if (track_id === "null") {
-            console.log("null caught")
-            globalThis.trackIdFilter = -1
-            return
-        }
-
-        globalThis.trackIdFilter = track_id
-
-        const lineageData = dataset[type][field].filter(
-            (d) => d.track_id === track_id,
-        )
-
-        const root = d3
-            .stratify()
-            .id((d) => d.cell_id)
-            .parentId((d) => (d.PARENT_ID === "-1" ? null : d.PARENT_ID))(
-            lineageData,
-        )
-
-        const treeLayout = d3
-            .tree()
-            .size([
-                figureDDimensions.height -
-                    figureDDimensions.padding.top -
-                    figureDDimensions.padding.bottom,
-                figureDDimensions.width -
-                    figureDDimensions.padding.left -
-                    figureDDimensions.padding.right,
-            ])
-        treeLayout(root)
-
-        tree.remove()
-
-        tree = svg
-            .append("svg")
-            .attr("x", figureDDimensions.left)
-            .attr("y", figureDDimensions.top)
-
-        // Links
-        tree.append("g")
-            .attr("fill", "none")
-            .attr("stroke", "#999")
-            .selectAll("path")
-            .data(root.links())
-            .join("path")
-            .attr(
-                "d",
-                d3
-                    .linkHorizontal()
-                    .x((d) => d.y)
-                    .y((d) => d.x),
-            )
-
-        // Nodes
-        const node = tree
-            .append("g")
-            .selectAll("g")
-            .data(root.descendants())
-            .join("g")
-            .attr("transform", (d) => `translate(${d.y},${d.x})`)
-
-        node.append("circle").attr("r", 2).attr("fill", "steelblue")
-        //.attr("fill", (d) => (d.children ? "#555" : "#999"))
-
-        node.append("text")
-            .attr("dy", 3.3)
-            .attr("font-size", 10)
-            .text((d) =>
-                d.data.FUTURE_STATUS === "no_future" &&
-                +d.data.frame_t !== xScale.domain()[1]
-                    ? "X"
-                    : null,
-            )
-            .attr("text-anchor", "middle")
-    })
-
-    const xScale = d3
-        .scaleLinear()
-        .domain([0, 384])
-        .range([figureDDimensions.left, figureDDimensions.right])
-
-    const yScale = d3
-        .scaleLinear()
-        .domain([0, 1])
-        .range([figureDDimensions.bottom, figureDDimensions.left])
+    dropdown.on("change", dropdownChange(tree, dataset, xScale, svg))
 
     const xAxisGen = d3.axisBottom(xScale)
     svg.append("g")
@@ -177,6 +92,7 @@ export function figureD(dataset, dashboard) {
         brush.move(brushGroup, null)
     })
 
+    /*
     globalThis.setLineageMethods.push(function (range, lineage, status) {
         const type = lineage.substring(0, lineage.lastIndexOf("-"))
         const line = lineage.substring(
@@ -193,7 +109,10 @@ export function figureD(dataset, dashboard) {
 
         sorted.unshift(["null", { length: "null" }])
 
-        const name = (d) => `Track: ${d[0]}, Cell Count: ${d[1].length}`
+        const name = (d) =>
+            d[0] === "null"
+                ? "No Track Selected"
+                : `Track: ${d[0]}, Cell Count: ${d[1].length}`
         const value = (d) => `${d[0]}:${d[1].length}|${type}:${line}`
 
         dropdown
@@ -204,8 +123,98 @@ export function figureD(dataset, dashboard) {
             .attr("value", value)
             .text(name)
     })
+     */
 }
 
+function dropdownChange(tree, dataset, xScale, svg) {
+    return function (event) {
+        const split = event.target.value.split("|")
+        const lineageTrack = split[0].split(":")
+        const typeField = split[1].split(":")
+        const track_id = lineageTrack[0]
+        const lineage = lineageTrack[1]
+        const type = typeField[0]
+        const field = typeField[1]
+
+        tree.remove()
+
+        if (track_id === "null") {
+            globalThis.trackIdFilter = -1
+            return
+        }
+
+        globalThis.trackIdFilter = track_id
+
+        const lineageData = dataset[type][field].filter(
+            (d) => d.track_id === track_id,
+        )
+
+        const root = d3
+            .stratify()
+            .id((d) => d.cell_id)
+            .parentId((d) => (d.PARENT_ID === "-1" ? null : d.PARENT_ID))(
+            lineageData,
+        )
+
+        const extent = d3.extent(lineageData, (d) => +d.frame_t)
+
+        const treeLayout = d3
+            .tree()
+            .size([
+                figureDDimensions.height -
+                    figureDDimensions.padding.top -
+                    figureDDimensions.padding.bottom,
+                xScale(extent[1]) - xScale(extent[0]),
+            ])
+        treeLayout(root)
+
+        tree = svg.append("svg").attr("x", 0).attr("y", figureDDimensions.top)
+
+        // Links
+        tree.append("g")
+            .attr("fill", "none")
+            .attr("stroke", "#999")
+            .selectAll("path")
+            .data(root.links())
+            .join("path")
+            .attr(
+                "d",
+                d3
+                    .linkVertical()
+                    .x((d) => d.y + xScale(extent[0]))
+                    .y((d) => d.x),
+            )
+
+        // Nodes
+        const node = tree
+            .append("g")
+            .selectAll("g")
+            .data(root.descendants())
+            .join("g")
+            .attr(
+                "transform",
+                (d) => `translate(${d.y + xScale(extent[0])},${d.x})`,
+            )
+
+        node.append("circle")
+            .attr("r", 2)
+            .attr("fill", getColorFromCellType(type))
+        //.attr("fill", (d) => (d.children ? "#555" : "#999"))
+
+        node.append("text")
+            .attr("dy", 3.3)
+            .attr("font-size", 10)
+            .text((d) =>
+                d.data.FUTURE_STATUS === "no_future" &&
+                +d.data.frame_t !== xScale.domain()[1]
+                    ? "X"
+                    : null,
+            )
+            .attr("text-anchor", "middle")
+    }
+}
+
+/*
 function oldFigureD(dataset, dashboard) {
     const lineages = constructLineageInformation(dataset.MCF10A.FLD_102)
 
@@ -383,3 +392,4 @@ function drawBoxPlot(boxes, xScale, yScale) {
         .attr("y", (d) => yScale(d.id))
         .attr("stroke", "black")
 }
+*/

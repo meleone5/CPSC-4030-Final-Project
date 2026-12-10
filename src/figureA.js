@@ -6,13 +6,15 @@ import { figureADimensions } from "./dimensions.js"
 import { getColorFromCellType, groupByFrame } from "./utils.js"
 import { d3, debugBox, debugColor } from "./debug.js"
 
-export function figureA(dataset, dashboard) {
-    const xAccessor = (d) => {
-        if (d.length === 0) console.error("EMPTY")
-        return +d[0].frame_t
-    }
-    const yAccessor = (d) => d.length
+const xAccessor = (d) => {
+    if (d.length === 0) console.error("EMPTY")
+    return +d[0].frame_t
+}
+const yAccessor = (d) => d.length
 
+const lines = new Map()
+
+export function figureA(dataset, dashboard) {
     const xScale = d3
         .scaleLinear()
         .domain([0, 384])
@@ -36,11 +38,11 @@ export function figureA(dataset, dashboard) {
     debugBox(dashboard, figureADimensions)
 
     svg.append("text")
-        .attr("x", 10)
+        .attr("x", figureADimensions.left)
         .attr("y", 18)
         .attr("font-size", 13)
         .attr("font-weight", "bold")
-        .text("Cell Population Over Time")
+        .text("Cell Count Per Frame")
 
     const line = d3.line().x(xAccessorScale).y(yAccessorScale)
 
@@ -48,15 +50,18 @@ export function figureA(dataset, dashboard) {
         if (cellName === "summary") continue
         for (const [lineName, data] of Object.entries(cellLines)) {
             const lineage = `${cellName}-${lineName}`
-            svg.append("path")
-                .attr("class", lineage)
+            const lineSvg = svg
+                .append("path")
                 .attr("d", line(groupByFrame(data)))
                 .attr("stroke", getColorFromCellType(cellName))
                 .attr("stroke-width", 2)
-                .attr("opacity", 1)
-                .attr("original-opacity", 0.1)
-                .attr("all-false-opacity", 1)
                 .attr("fill", "none")
+                .attr("cursor", "pointer")
+                .on("mouseover", () => mouseOver(lineage))
+                .on("mouseout", () => mouseOut(lineage))
+                .on("click", () => click(lineage))
+
+            lines.set(lineage, lineSvg)
         }
     }
 
@@ -107,9 +112,45 @@ export function figureA(dataset, dashboard) {
             .attr("x", xScale(range[0]))
             .attr("width", xScale(range[1]) - xScale(range[0]))
     })
+
     globalThis.clearFrameRangeMethods.push(function (callingBrush) {
         selected.attr("width", 0)
         if (brush === callingBrush) return
         brush.move(brushGroup, null)
     })
+
+    globalThis.onHoverMethods.push(function (hoverEvent) {
+        if (hoverEvent.hover) {
+            for (const [lineage, line] of lines) {
+                if (!globalThis.getLineageStatus(lineage))
+                    line.attr("opacity", 0.1)
+            }
+            lines.get(hoverEvent.lineage).attr("opacity", 1)
+        } else {
+            let allFalse = true
+            for (const [lineage] of lines) {
+                allFalse = allFalse && !globalThis.getLineageStatus(lineage)
+            }
+            if (allFalse) {
+                for (const [, line] of lines) {
+                    line.attr("opacity", 1)
+                }
+            } else {
+                if (!globalThis.getLineageStatus(hoverEvent.lineage))
+                    lines.get(hoverEvent.lineage).attr("opacity", 0.1)
+            }
+        }
+    })
+}
+
+function mouseOver(lineage) {
+    globalThis.onHover({ lineage: lineage, hover: true })
+}
+
+function mouseOut(lineage) {
+    globalThis.onHover({ lineage: lineage, hover: false })
+}
+
+function click(lineage) {
+    globalThis.setLineageStatus(lineage, !globalThis.getLineageStatus(lineage))
 }

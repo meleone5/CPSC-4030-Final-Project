@@ -2,9 +2,12 @@ import { summaryDimensions } from "./dimensions.js"
 import { d3, debugBox, debugColor } from "./debug.js"
 import { getColorFromCellType } from "./utils.js"
 
+const xAccessor = (d) => +d.all_cells
+const yAccessor = (d) => `${d.cell_line}-${d.fld}`
+
+const summaryBars = new Map()
+
 export function summary(dataset, dashboard) {
-    const xAccessor = (d) => +d.all_cells
-    const yAccessor = (d) => `${d.cell_line}-${d.fld}`
     const colorAccessor = (d) => getColorFromCellType(d.cell_line)
 
     const xScale = d3
@@ -23,7 +26,7 @@ export function summary(dataset, dashboard) {
     const yAccessorScale = (d) => yScale(yAccessor(d))
 
     for (const lineage of lineages) {
-        globalThis.setLineage(lineage, false)
+        globalThis.setLineageStatus(lineage, false)
     }
 
     globalThis.updateFrameRange([0, 0], null)
@@ -66,6 +69,9 @@ export function summary(dataset, dashboard) {
         .data(dataset)
         .enter()
         .append("rect")
+        .each(function (d) {
+            summaryBars.set(yAccessor(d), d3.select(this))
+        })
         .attr("x", summaryDimensions.left)
         .attr("y", yAccessorScale)
         .attr("width", (d) => xAccessorScale(d) - summaryDimensions.left)
@@ -73,39 +79,10 @@ export function summary(dataset, dashboard) {
         .attr("fill", colorAccessor)
         .attr("stroke", "black")
         .attr("stroke-width", 0)
-        .style("cursor", "pointer")
-        .on("mouseover", function (_, d) {
-            if (!globalThis.getLineage(yAccessor(d))) {
-                const selected = d3.select(this).attr("selected-on") === "true"
-                globalThis.setLineage(yAccessor(d), true)
-                d3.select(this)
-                    .attr("stroke-width", 2)
-                    .attr("clear-on-out", !selected)
-            }
-        })
-        .on("mouseout", function (_, d) {
-            const clear = d3.select(this).attr("selected-on") === "true"
-            const active = globalThis.getLineage(yAccessor(d))
-            if (!active || (active && !clear)) {
-                globalThis.setLineage(yAccessor(d), false)
-                d3.select(this).attr("stroke-width", 0)
-            }
-        })
-        .on("click", function (event, d) {
-            const hover = d3.select(this).attr("clear-on-out") === "true"
-            if (globalThis.getLineage(yAccessor(d)) && !hover) {
-                globalThis.setLineage(yAccessor(d), false)
-                d3.select(this)
-                    .attr("stroke-width", 0)
-                    .attr("selected-on", false)
-            } else {
-                globalThis.setLineage(yAccessor(d), true)
-                d3.select(this)
-                    .attr("stroke-width", 2)
-                    .attr("selected-on", true)
-                    .attr("clear-on-out", false)
-            }
-        })
+        .attr("cursor", "pointer")
+        .on("mouseover", mouseOver)
+        .on("mouseout", mouseOut)
+        .on("click", click)
 
     const text = svg
         .append("g")
@@ -161,4 +138,29 @@ export function summary(dataset, dashboard) {
         bars.transition().attr("y", yAccessorScale)
         text.transition().attr("y", yAccessorScale)
     })
+
+    globalThis.onHoverMethods.push(function (hoverEvent) {
+        if (hoverEvent.hover) {
+            summaryBars.get(hoverEvent.lineage).attr("stroke-width", 2)
+        } else {
+            if (!globalThis.getLineageStatus(hoverEvent.lineage)) {
+                summaryBars.get(hoverEvent.lineage).attr("stroke-width", 0)
+            }
+        }
+    })
+}
+
+function mouseOver(event, d) {
+    globalThis.onHover({ lineage: yAccessor(d), hover: true })
+}
+
+function mouseOut(event, d) {
+    globalThis.onHover({ lineage: yAccessor(d), hover: false })
+}
+
+function click(event, d) {
+    globalThis.setLineageStatus(
+        yAccessor(d),
+        !globalThis.getLineageStatus(yAccessor(d)),
+    )
 }
