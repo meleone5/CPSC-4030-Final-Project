@@ -100,7 +100,7 @@ export function figureB(dataset, dashboard) {
 
         linesAvg.set(cellName, avgLine)
 
-        const offsetX = 12
+        const offsetX = 10
         const offsetYT = 44
 
         svg.append("text")
@@ -133,6 +133,12 @@ export function figureB(dataset, dashboard) {
                             : "transparent",
                     )
             })
+        svg.append("text")
+            .attr("x", ((height / 4) * i + offsetY + offsetYT) * -1 - 40)
+            .attr("y", 120)
+            .attr("font-size", 12)
+            .attr("transform", "rotate(-90)")
+            .text("Displacement")
 
         const xAxisGen = d3.axisBottom(xScale)
         svg.append("g")

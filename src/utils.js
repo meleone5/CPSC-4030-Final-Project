@@ -96,7 +96,7 @@ export function getColorFromCellType(type) {
         case "MDA-MB-231":
             return "lime"
         case "U87":
-            return "yellow"
+            return "purple"
         default:
             console.warn(type)
             return "black"

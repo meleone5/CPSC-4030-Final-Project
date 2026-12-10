@@ -9,10 +9,10 @@ import { summary } from "./summary.js"
 
 let trackIdFilter = 0
 globalThis.setTrackIdFilterMethods = []
-globalThis.setTrackIdFilter = (trackId) => {
+globalThis.setTrackIdFilter = (trackId, lineName) => {
     trackIdFilter = trackId
     for (const method of globalThis.setTrackIdFilterMethods) {
-        method(trackId)
+        method(trackId, lineName)
     }
 }
 globalThis.getTrackIdFilter = () => {

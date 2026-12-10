@@ -136,6 +136,36 @@ function drawSegment(svg, segment, line, lineName) {
         .attr("stroke", getColorFromCellType(getCellType(lineName)))
         .attr("stroke-width", 2)
         .attr("fill", "none")
+        .on("pointerover", (event) => {
+            d3.select(event.currentTarget).attr("stroke", "black")
+            d3.select("#tooltip")
+                .style("visibility", "visible")
+                .style("transform", "translateX(-100%)")
+                .html(
+                    `<strong>Lineage: ${segment[0].lineage}</strong><br/>Track: ${segment[0].track_id}<br/>${lineName}`,
+                )
+        })
+        .on("pointermove", (event) => {
+            d3.select("#tooltip")
+                .style("top", `${event.pageY - 10}px`)
+                .style("left", `${event.pageX - 10}px`)
+        })
+        .on("pointerleave", (event) => {
+            d3.select("#tooltip").style("visibility", "hidden")
+            d3.select(event.currentTarget).attr(
+                "stroke",
+                getColorFromCellType(getCellType(lineName)),
+            )
+        })
+        .on("click", () =>
+            globalThis.setTrackIdFilter(
+                segment[0].track_id,
+                `${segment[0].track_id}:${segment[0].lineage}|${getCellType(lineName)}:${lineName.substring(
+                    lineName.lastIndexOf("-") + 1,
+                    lineName.length,
+                )}`,
+            ),
+        )
 }
 
 function drawSegmentHead(svg, segment, line, lineName) {

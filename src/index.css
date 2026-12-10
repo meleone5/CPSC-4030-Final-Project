@@ -53,3 +53,23 @@ select{
 input[type="radio"] {
     appearance: none;
 }
+
+label:has([type="radio"]:checked) {
+    background-color: black;
+    color: white;
+}
+
+#tooltip {
+    position: absolute;
+    visibility: hidden;
+    background: #fff;
+    border: 1px solid #ccc;
+    padding: 6px 10px;
+    border-radius:4px;
+    pointer-events: none;
+    transform: translateX(-100%);
+}
+
+.small {
+    font-size: 10px;
+}
