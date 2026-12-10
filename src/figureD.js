@@ -243,7 +243,6 @@ function constructTreeView(tree, dataset, yScale, svg) {
         const lineageTrack = split[0].split(":")
         const typeField = split[1].split(":")
         const track_id = lineageTrack[0]
-        const lineage = lineageTrack[1]
         const type = typeField[0]
         const field = typeField[1]
 
