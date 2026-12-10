@@ -7,7 +7,8 @@ import { d3, debugBox, debugColor } from "./debug.js"
 import { drawX, getCellLineages, getColorFromCellType } from "./utils.js"
 
 let sorting = (a, b) => b[1].length - a[1].length
-let lastSelected = ""
+
+let currentLineage = null
 
 export function figureD(dataset, dashboard) {
     const xScale = d3
@@ -80,7 +81,7 @@ export function figureD(dataset, dashboard) {
                 sorting = (a, b) => +a[0] - +b[0]
                 break
         }
-        refreshMenu()
+        constructMenu(currentLineage)
     })
 
     const menuRoot = svg
@@ -110,11 +111,7 @@ export function figureD(dataset, dashboard) {
     menu.on("change", (event) => {
         const split = event.target.value.split("|")
         const lineageTrack = split[0].split(":")
-        const typeField = split[1].split(":")
         const track_id = lineageTrack[0]
-        const lineage = lineageTrack[1]
-        const type = typeField[0]
-        const field = typeField[1]
 
         if (track_id === "null") {
             globalThis.setTrackIdFilter(0, event.target.value)
@@ -181,111 +178,66 @@ export function figureD(dataset, dashboard) {
     globalThis.setLineageStatusMethods.push(updateMenu)
 
     function updateMenu(lineage, status) {
-        if (lineage === lastSelected && !status) refreshMenu()
+        if (lineage === currentLineage && !status)
+            globalThis.setTrackIdFilter(0, "null:null|null:null")
+        if (lineage !== currentLineage && status)
+            globalThis.setTrackIdFilter(0, "null:null|null:null")
         if (!status) return
-
-        if (lineage !== lastSelected && status && lastSelected !== "") {
-            const type = lastSelected.substring(
-                0,
-                lastSelected.lastIndexOf("-"),
-            )
-            const line = lastSelected.substring(
-                lastSelected.lastIndexOf("-") + 1,
-                lastSelected.length,
-            )
-            d3.select("#lineage-tree").remove()
-            globalThis.setTrackIdFilter(0, `null:null|${type}:${line}`)
-        }
-
-        lastSelected = lineage
-        const type = lineage.substring(0, lineage.lastIndexOf("-"))
-        const line = lineage.substring(
-            lineage.lastIndexOf("-") + 1,
-            lineage.length,
-        )
-
-        const lineages = getCellLineages(dataset[type][line])
-        menu.selectAll("label").remove()
-
-        const sorted = Object.entries(
-            Object.groupBy(lineages, (d) => +d.track_id),
-        ).sort(sorting)
-
-        sorted.unshift(["null", { length: "null", track_id: -1 }])
-
-        const name = (d) =>
-            d[0] === "null" ? "N/A" : `Id: ${d[0]}, Cell Count: ${d[1].length}`
-        const value = (d) => `${d[0]}:${d[1].length}|${type}:${line}`
-
-        menu.selectAll("label")
-            .data(sorted)
-            .enter()
-            .append("label")
-            .attr("class", "lineage-label")
-            .html(
-                (d) =>
-                    `<input type="radio" value="${value(d)}" name="menu-choice" id="${value(d)}"> ${name(d)}`,
-            )
+        currentLineage = lineage
+        constructMenu(lineage)
     }
 
-    function refreshMenu() {
-        menu.selectAll("label").remove()
-        const lineage = lastSelected
-        if (!globalThis.getLineageStatus(lineage)) {
-            const type = lineage.substring(0, lineage.lastIndexOf("-"))
-            const line = lineage.substring(
-                lineage.lastIndexOf("-") + 1,
-                lineage.length,
-            )
-            d3.select("#lineage-tree").remove()
-            globalThis.setTrackIdFilter(0, `null:null|${type}:${line}`)
-            return
-        }
-        const type = lineage.substring(0, lineage.lastIndexOf("-"))
-        const line = lineage.substring(
-            lineage.lastIndexOf("-") + 1,
-            lineage.length,
-        )
-
-        const lineages = getCellLineages(dataset[type][line])
-
-        const sorted = Object.entries(
-            Object.groupBy(lineages, (d) => +d.track_id),
-        ).sort(sorting)
-
-        sorted.unshift(["null", { length: "null", track_id: -1 }])
-
-        const name = (d) =>
-            d[0] === "null" ? "N/A" : `Id: ${d[0]}, Cell Count: ${d[1].length}`
-        const value = (d) => `${d[0]}:${d[1].length}|${type}:${line}`
-
-        menu.selectAll("label")
-            .data(sorted)
-            .enter()
-            .append("label")
-            .attr("class", "lineage-label")
-            .html(
-                (d) =>
-                    `<input type="radio" value="${value(d)}" name="menu-choice" id="${value(d)}"> ${name(d)}`,
-            )
-    }
-
-    globalThis.setTrackIdFilterMethods.push(function (trackId, lineage) {
-        trackSelectionChange(
+    globalThis.setTrackIdFilterMethods.push(function (trackId, lineageC) {
+        constructTreeView(
             tree,
             dataset,
             yScale,
             svg,
         )({
             target: {
-                value: lineage,
+                value: lineageC,
             },
         })
-        refreshMenu()
+        const split = lineageC.split("|")
+        const typeField = split[1].split(":")
+        const type = typeField[0]
+        const field = typeField[1]
+        constructMenu(`${type}-${field}`)
     })
+
+    function constructMenu(lineage) {
+        const type = lineage.substring(0, lineage.lastIndexOf("-"))
+        const line = lineage.substring(
+            lineage.lastIndexOf("-") + 1,
+            lineage.length,
+        )
+        menu.selectAll("label").remove()
+        if (type === "null") return
+        const lineages = getCellLineages(dataset[type][line])
+
+        const sorted = Object.entries(
+            Object.groupBy(lineages, (d) => +d.track_id),
+        ).sort(sorting)
+
+        sorted.unshift(["null", { length: "null", track_id: -1 }])
+
+        const name = (d) =>
+            d[0] === "null" ? "N/A" : `Id: ${d[0]}, Cell Count: ${d[1].length}`
+        const value = (d) => `${d[0]}:${d[1].length}|${type}:${line}`
+
+        menu.selectAll("label")
+            .data(sorted)
+            .enter()
+            .append("label")
+            .attr("class", "lineage-label")
+            .html(
+                (d) =>
+                    `<input type="radio" value="${value(d)}" name="menu-choice" id="${value(d)}"> ${name(d)}`,
+            )
+    }
 }
 
-function trackSelectionChange(tree, dataset, yScale, svg) {
+function constructTreeView(tree, dataset, yScale, svg) {
     return function (event) {
         const split = event.target.value.split("|")
         const lineageTrack = split[0].split(":")
@@ -296,6 +248,7 @@ function trackSelectionChange(tree, dataset, yScale, svg) {
         const field = typeField[1]
 
         d3.select("#lineage-tree").remove()
+        if (type === "null") return
 
         const lineageData = dataset[type][field].filter(
             (d) => d.track_id === track_id,
