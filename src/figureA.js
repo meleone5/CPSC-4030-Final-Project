@@ -3,7 +3,7 @@
 // ================
 
 import { figureADimensions } from "./dimensions.js"
-import { getCellType, getColorFromCellType, groupByFrame } from "./utils.js"
+import { getColorFromCellType, groupByFrame } from "./utils.js"
 import { d3, debugBox, debugColor } from "./debug.js"
 
 const xAccessor = (d) => {
@@ -140,31 +140,18 @@ export function figureA(dataset, dashboard) {
 
     svg.on("pointerover", (event) => {
         const rect = d3.select("#mouseOverBox").node().getBoundingClientRect()
-        if (event.pageX < rect.left || event.pageX > rect.right) return
-        if (event.pageY < rect.top || event.pageY > rect.bottom) return
-        const pos = Math.round(xScale.invert(event.pageX))
-        let string = "Cell Counts:"
-        let allFalse = true
-        for (const [lineage] of lines) {
-            allFalse = allFalse && !globalThis.getLineageStatus(lineage)
+        if (!inBox(rect, event.pageX, event.pageY)) {
+            d3.select("#tooltip").style("visibility", "hidden")
+            dragBar.style("visibility", "hidden")
+            return
         }
         dragBar.style("visibility", "visible")
-        if (!d3.select("#tooltip-checkbox").property("checked")) return
-        for (const [cellName, cellLines] of Object.entries(dataset)) {
-            if (cellName === "summary") continue
-            for (const [lineName, data] of Object.entries(cellLines)) {
-                if (
-                    !globalThis.getLineageStatus(`${cellName}-${lineName}`) &&
-                    !allFalse
-                )
-                    continue
-                const frame = data.filter((d) => +d.frame_t === pos)
-                const groups = groupByFrame(frame)
-                if (groups.length > 0) {
-                    string += `<br/><span class="small">${cellName}-${lineName}: ${groups[0].length}<span/>`
-                }
-            }
+        if (!d3.select("#tooltip-checkbox").property("checked")) {
+            d3.select("#tooltip").html(null)
+            return
         }
+        const pos = Math.round(xScale.invert(event.pageX))
+        let string = constructTooltip(dataset, pos)
         d3.select("#tooltip")
             .style("visibility", "visible")
             .style("transform", "none")
@@ -175,49 +162,24 @@ export function figureA(dataset, dashboard) {
                 .select("#mouseOverBox")
                 .node()
                 .getBoundingClientRect()
-            if (event.pageX < rect.left || event.pageX > rect.right) {
+            if (!inBox(rect, event.pageX, event.pageY)) {
                 d3.select("#tooltip").style("visibility", "hidden")
                 dragBar.style("visibility", "hidden")
                 return
             }
-            if (event.pageY < rect.top || event.pageY > rect.bottom) {
-                d3.select("#tooltip").style("visibility", "hidden")
-                dragBar.style("visibility", "hidden")
-                return
-            }
-
-            const pos = Math.round(xScale.invert(event.pageX))
             dragBar.attr("x", event.pageX)
-            let string = "Cell Counts:"
-
-            let allFalse = true
-            for (const [lineage] of lines) {
-                allFalse = allFalse && !globalThis.getLineageStatus(lineage)
+            if (!d3.select("#tooltip-checkbox").property("checked")) {
+                d3.select("#tooltip").html(null)
+                return
             }
+            const pos = Math.round(xScale.invert(event.pageX))
+            let string = constructTooltip(dataset, pos)
             d3.select("#tooltip")
                 .style("top", `${event.pageY - 10}px`)
                 .style("left", `${event.pageX + 10}px`)
-            if (!d3.select("#tooltip-checkbox").property("checked")) return
-            for (const [cellName, cellLines] of Object.entries(dataset)) {
-                if (cellName === "summary") continue
-                for (const [lineName, data] of Object.entries(cellLines)) {
-                    if (
-                        !globalThis.getLineageStatus(
-                            `${cellName}-${lineName}`,
-                        ) &&
-                        !allFalse
-                    )
-                        continue
-                    const frame = data.filter((d) => +d.frame_t === pos)
-                    const groups = groupByFrame(frame)
-                    if (groups.length > 0) {
-                        string += `<br/><span class="small">${cellName}-${lineName}: ${groups[0].length}<span/>`
-                    }
-                }
-            }
-            d3.select("#tooltip").html(string)
+                .html(string)
         })
-        .on("pointerleave", (event) => {
+        .on("pointerleave", () => {
             d3.select("#tooltip").style("visibility", "hidden")
             dragBar.style("visibility", "hidden")
         })
@@ -305,6 +267,35 @@ export function figureA(dataset, dashboard) {
             }
         }
     })
+}
+
+function constructTooltip(dataset, pos) {
+    let string = "Cell Counts:"
+    let allFalse = true
+    for (const [lineage] of lines) {
+        allFalse = allFalse && !globalThis.getLineageStatus(lineage)
+    }
+    for (const [cellName, cellLines] of Object.entries(dataset)) {
+        if (cellName === "summary") continue
+        for (const [lineName, data] of Object.entries(cellLines)) {
+            if (
+                !globalThis.getLineageStatus(`${cellName}-${lineName}`) &&
+                !allFalse
+            )
+                continue
+            const frame = data.filter((d) => +d.frame_t === pos)
+            const groups = groupByFrame(frame)
+            if (groups.length > 0) {
+                string += `<br/><span class="small">${cellName}-${lineName}: ${groups[0].length}<span/>`
+            }
+        }
+    }
+    return string
+}
+
+function inBox(rect, x, y) {
+    if (x < rect.left || x > rect.right) return false
+    return !(y < rect.top || y > rect.bottom)
 }
 
 function mouseOver(lineage) {
