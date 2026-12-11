@@ -117,7 +117,7 @@ export function figureD(dataset, dashboard) {
             globalThis.setTrackIdFilter(0, event.target.value)
             return
         }
-
+        if (globalThis.getTrackIdFilter() === +track_id) return
         globalThis.setTrackIdFilter(+track_id, event.target.value)
     })
 
@@ -198,11 +198,6 @@ export function figureD(dataset, dashboard) {
                 value: lineageC,
             },
         })
-        const split = lineageC.split("|")
-        const typeField = split[1].split(":")
-        const type = typeField[0]
-        const field = typeField[1]
-        constructMenu(`${type}-${field}`)
     })
 
     function constructMenu(lineage) {
@@ -222,7 +217,7 @@ export function figureD(dataset, dashboard) {
         sorted.unshift(["null", { length: "null", track_id: -1 }])
 
         const name = (d) =>
-            d[0] === "null" ? "N/A" : `Id: ${d[0]}, Cell Count: ${d[1].length}`
+            d[0] === "null" ? "All" : `Id: ${d[0]}, Cell Count: ${d[1].length}`
         const value = (d) => `${d[0]}:${d[1].length}|${type}:${line}`
 
         menu.selectAll("label")

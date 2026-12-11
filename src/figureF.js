@@ -2,7 +2,7 @@
 // === FIGURE F ===
 // ================
 
-import { figureFDimensions } from "./dimensions.js"
+import { figureADimensions, figureFDimensions } from "./dimensions.js"
 import { d3, debugBox, debugColor } from "./debug.js"
 import {
     drawX,
@@ -14,15 +14,18 @@ import {
 const xAccessor = (d) => d.x
 const yAccessor = (d) => d.y
 
-const xScale = d3
+const xScaleOg = d3
     .scaleLinear()
     .domain([0, 1226.5])
     .range([figureFDimensions.left, figureFDimensions.right])
 
-const yScale = d3
+const yScaleOg = d3
     .scaleLinear()
     .domain([0, 903.5])
     .range([figureFDimensions.top, figureFDimensions.bottom])
+
+let xScale = xScaleOg
+let yScale = yScaleOg
 
 const xAccessorScale = (d) => xScale(xAccessor(d))
 const yAccessorScale = (d) => yScale(yAccessor(d))
@@ -45,13 +48,55 @@ export function figureF(dataset, dashboard) {
         .attr("font-weight", "bold")
         .text("Cell Trajectories")
 
+    svg.append("defs")
+        .append("clipPath")
+        .attr("id", "figureFClip")
+        .append("rect")
+        .attr("x", figureFDimensions.left)
+        .attr("y", figureFDimensions.top)
+        .attr("width", figureFDimensions.right - figureFDimensions.left)
+        .attr("height", figureFDimensions.bottom - figureFDimensions.top)
+
+    const clippedViewport = svg
+        .append("g")
+        .attr("clip-path", "url(#figureFClip)")
+
+    const zoomBox = svg
+        .append("rect")
+        .attr("x", figureFDimensions.left)
+        .attr("y", figureFDimensions.top)
+        .attr("width", figureFDimensions.right - figureFDimensions.left)
+        .attr("height", figureFDimensions.bottom - figureFDimensions.top)
+        .attr("fill", "transparent")
+        .attr("display", "none")
+
+    svg.append("text")
+        .attr("x", figureFDimensions.right - 230)
+        .attr("y", 16)
+        .attr("font-size", 12)
+        .text("Enable Zoom (Disables Lineage Selection)")
+    svg.append("foreignObject")
+        .attr("x", figureFDimensions.right)
+        .attr("y", 3)
+        .attr("width", 30)
+        .attr("height", 30)
+        .append("xhtml:div")
+        .append("input")
+        .attr("type", "checkbox")
+        .property("checked", false)
+        .on("change", (event) => {
+            zoomBox.attr("display", event.target.checked ? "visible" : "none")
+        })
+
+    const zoomContent = clippedViewport.append("g")
+
     const line = d3.line().x(xAccessorScale).y(yAccessorScale)
 
     for (const [cellName, cellLines] of Object.entries(dataset)) {
         if (cellName === "summary") continue
         for (const [lineName, data] of Object.entries(cellLines)) {
             const lineage = `${cellName}-${lineName}`
-            const lineageSvg = svg.append("g")
+            const lineageSvg = zoomContent.append("g")
 
             const lineages = getCellLineages(data)
             const lineageGroups = Object.values(
@@ -90,14 +135,47 @@ export function figureF(dataset, dashboard) {
     }
 
     const xAxisGen = d3.axisBottom(xScale)
-    svg.append("g")
+    const xAxis = svg
+        .append("g")
         .call(xAxisGen)
         .style("transform", `translateY(${figureFDimensions.bottom}px)`)
 
     const yAxisGen = d3.axisLeft(yScale)
-    svg.append("g")
+    const yAxis = svg
+        .append("g")
         .call(yAxisGen)
         .style("transform", `translateX(${figureFDimensions.left}px)`)
+
+    const zoom = d3
+        .zoom()
+        .scaleExtent([1, 16])
+        .extent([
+            [figureADimensions.left, figureADimensions.top],
+            [figureADimensions.right, figureADimensions.bottom],
+        ])
+        .translateExtent([
+            [figureADimensions.left, figureADimensions.top],
+            [figureADimensions.right, figureADimensions.bottom],
+        ])
+        .on("zoom", (event) => {
+            zoomContent.attr("transform", event.transform)
+
+            xScale = event.transform.rescaleX(xScaleOg)
+            yScale = event.transform.rescaleY(yScaleOg)
+
+            xAxis.call(d3.axisBottom(xScale))
+            yAxis.call(d3.axisLeft(yScale))
+        })
+    //.on("start", (event) => {
+    //    if (event.sourceEvent) {
+    //        svg.style("cursor", "grabbing")
+    //    }
+    //})
+    //.on("end", () => {
+    //    svg.style("cursor", "grab")
+    //})
+
+    zoomBox.call(zoom)
 }
 
 function drawSegments(lineageGroups, svg, line, lineName) {

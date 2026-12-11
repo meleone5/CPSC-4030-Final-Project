@@ -3,7 +3,7 @@
 // ================
 
 import { figureADimensions } from "./dimensions.js"
-import { getColorFromCellType, groupByFrame } from "./utils.js"
+import { getColorFromCellType, groupByFrame, inBox } from "./utils.js"
 import { d3, debugBox, debugColor } from "./debug.js"
 
 const xAccessor = (d) => {
@@ -15,15 +15,19 @@ const yAccessor = (d) => d.length
 const lines = new Map()
 
 export function figureA(dataset, dashboard) {
-    const xScale = d3
+    const xScaleOg = d3
         .scaleLinear()
         .domain([0, 384])
         .range([figureADimensions.left, figureADimensions.right])
 
-    const yScale = d3
+    const yScaleOg = d3
         .scaleLinear()
         .domain([0, 187])
         .range([figureADimensions.bottom, figureADimensions.top])
+
+    let xScale = xScaleOg
+
+    let yScale = yScaleOg
 
     const xAccessorScale = (d) => xScale(xAccessor(d))
     const yAccessorScale = (d) => yScale(yAccessor(d))
@@ -126,12 +130,14 @@ export function figureA(dataset, dashboard) {
     }
 
     const xAxisGen = d3.axisBottom(xScale)
-    svg.append("g")
+    const xAxis = svg
+        .append("g")
         .call(xAxisGen)
         .style("transform", `translateY(${figureADimensions.bottom}px)`)
 
     const yAxisGen = d3.axisLeft(yScale)
-    svg.append("g")
+    const yAxis = svg
+        .append("g")
         .call(yAxisGen)
         .style("transform", `translateX(${figureADimensions.left}px)`)
 
@@ -276,7 +282,7 @@ export function figureA(dataset, dashboard) {
 }
 
 function constructTooltip(dataset, pos) {
-    let string = "Cell Counts:"
+    let string = `Cell Count (Frame: ${pos}):`
     let allFalse = true
     for (const [lineage] of lines) {
         allFalse = allFalse && !globalThis.getLineageStatus(lineage)
@@ -297,11 +303,6 @@ function constructTooltip(dataset, pos) {
         }
     }
     return string
-}
-
-function inBox(rect, x, y) {
-    if (x < rect.left || x > rect.right) return false
-    return !(y < rect.top || y > rect.bottom)
 }
 
 function mouseOver(lineage) {

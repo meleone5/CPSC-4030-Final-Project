@@ -123,3 +123,8 @@ export function drawX(svg, x, y) {
         .attr("transform-box", "fill-box")
         .attr("transform", `rotate(45, ${x}, ${y})`)
 }
+
+export function inBox(rect, x, y) {
+    if (x < rect.left || x > rect.right) return false
+    return !(y < rect.top || y > rect.bottom)
+}
