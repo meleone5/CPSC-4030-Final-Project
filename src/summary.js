@@ -58,7 +58,7 @@ export function summary(dataset, dashboard) {
     const sortDropdown = svg
         .append("foreignObject")
         .attr("x", summaryDimensions.right - width + 1)
-        .attr("y", 5)
+        .attr("y", 2)
         .attr("width", width)
         .attr("height", 50)
         .append("xhtml:select")
@@ -74,7 +74,7 @@ export function summary(dataset, dashboard) {
 
     svg.append("text")
         .attr("x", summaryDimensions.right - width - 40)
-        .attr("y", 24)
+        .attr("y", 21)
         .attr("font-size", 16)
         .text("Sort:")
 
@@ -82,7 +82,7 @@ export function summary(dataset, dashboard) {
     const dataDropdown = svg
         .append("foreignObject")
         .attr("x", summaryDimensions.right - width - 400)
-        .attr("y", 5)
+        .attr("y", 2)
         .attr("width", width)
         .attr("height", 50)
         .append("xhtml:select")
@@ -98,7 +98,7 @@ export function summary(dataset, dashboard) {
 
     svg.append("text")
         .attr("x", summaryDimensions.right - width - 475)
-        .attr("y", 24)
+        .attr("y", 21)
         .attr("font-size", 16)
         .text("Compare:")
 

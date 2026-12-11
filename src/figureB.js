@@ -33,7 +33,7 @@ export function figureB(dataset, dashboard) {
         .attr("y", 14)
         .attr("font-size", 13)
         .attr("font-weight", "bold")
-        .text("Average Cell Displacement per Frame")
+        .text("Average Cell Displacement (Pixels) per Frame")
 
     let i = 0
     for (const [cellName, cellLines] of Object.entries(dataset)) {

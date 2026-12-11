@@ -72,7 +72,7 @@ export let figureDDimensions = {
     height: dimensions.height - (dimensions.width * 3) / 8,
     padding: {
         ...dimensions.padding,
-        //left: 0,
+        left: 50,
         right: 180,
         bottom: 10,
     },
@@ -120,7 +120,7 @@ figureCDimensions = {
 export let figureFDimensions = {
     width: (dimensions.width * 3) / 8,
     height: (dimensions.width * 3) / 8,
-    padding: { ...dimensions.padding },
+    padding: { ...dimensions.padding, left: 50, bottom: 50 },
     x: figureEDimensions.width,
 }
 figureFDimensions = {

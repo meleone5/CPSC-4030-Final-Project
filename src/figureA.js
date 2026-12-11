@@ -55,7 +55,7 @@ export function figureA(dataset, dashboard) {
         .text("Frame")
 
     svg.append("text")
-        .attr("x", -160)
+        .attr("x", -150)
         .attr("y", 120)
         .attr("font-size", 12)
         .attr("transform", "rotate(-90)")

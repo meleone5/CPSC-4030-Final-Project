@@ -48,6 +48,21 @@ export function figureF(dataset, dashboard) {
         .attr("font-weight", "bold")
         .text("Cell Trajectories")
 
+    svg.append("text")
+        .attr("id", "textTreeLabelFigureD")
+        .attr("x", (figureFDimensions.right + figureFDimensions.left) / 2 - 50)
+        .attr("y", figureFDimensions.bottom + 40)
+        .attr("font-size", 12)
+        .text("X Position (Pixels)")
+
+    svg.append("text")
+        .attr("id", "textTreeLabelFigureD")
+        .attr("x", -(figureFDimensions.bottom - figureFDimensions.top) / 2 - 90)
+        .attr("y", 17)
+        .attr("font-size", 12)
+        .attr("transform", "rotate(-90)")
+        .text("Y Position (Pixels)")
+
     svg.append("defs")
         .append("clipPath")
         .attr("id", "figureFClip")
