@@ -31,6 +31,7 @@ export function figureD(dataset, dashboard) {
     debugBox(svg, figureDDimensions)
 
     svg.append("text")
+        .attr("id", "textTreeLabelFigureD")
         .attr("x", 12)
         .attr("y", 20)
         .attr("font-size", 16)
@@ -178,6 +179,7 @@ export function figureD(dataset, dashboard) {
     globalThis.setLineageStatusMethods.push(updateMenu)
 
     function updateMenu(lineage, status) {
+        menu.selectAll("label").remove()
         if (lineage === currentLineage && !status)
             globalThis.setTrackIdFilter(0, "null:null|null:null")
         if (lineage !== currentLineage && status)
@@ -242,10 +244,14 @@ function constructTreeView(tree, dataset, yScale, svg) {
         const field = typeField[1]
 
         d3.select("#lineage-tree").remove()
+        d3.select("#textTreeLabelFigureD").text("Lineage Tree")
         if (type === "null") return
 
         const lineageData = dataset[type][field].filter(
             (d) => d.track_id === track_id,
+        )
+        d3.select("#textTreeLabelFigureD").text(
+            `Lineage Tree: Track ${track_id}`,
         )
 
         const lineageDataFix = [
